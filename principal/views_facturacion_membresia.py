@@ -53,6 +53,9 @@ def facturar_pago_membresia(request, pago_id):
     if pago.estatus != "confirmado":
         messages.error(request, "Solo puedes facturar pagos ya confirmados.")
         return redirect("mis_facturas_membresia")
+    if pago.cfdi_estatus == "externa":
+        messages.info(request, "Este pago ya fue facturado fuera del sistema.")
+        return redirect("mis_facturas_membresia")
     if pago.cfdi_estatus == "timbrada":
         messages.info(request, "Este pago ya está facturado.")
         return redirect("mis_facturas_membresia")

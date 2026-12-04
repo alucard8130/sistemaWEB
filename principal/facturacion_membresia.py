@@ -242,7 +242,8 @@ def emitir_cfdi_membresia(pago_id):
             pago = PagoMembresiaTransferencia.objects.select_for_update(of=("self",)).select_related(
                 "perfil_usuario__empresa", "perfil_usuario__usuario"
             ).get(pk=pago_id)
-
+            if pago.cfdi_estatus == "externa":
+                return False, "Este pago ya fue facturado fuera del sistema."
             if pago.cfdi_estatus == "timbrada" and pago.cfdi_facturama_id:
                 return True, "Este pago ya está facturado."
             if pago.estatus != "confirmado":

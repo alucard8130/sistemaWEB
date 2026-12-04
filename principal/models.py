@@ -244,6 +244,7 @@ class PagoMembresiaTransferencia(models.Model):
         ('pendiente', 'Pendiente de timbrar'),
         ('timbrada', 'Facturada'),
         ('error', 'Error al timbrar'),
+        ('externa', 'Facturada fuera del sistema'),
     ]
     cfdi_rfc = models.CharField(max_length=13, blank=True, default='')
     cfdi_razon_social = models.CharField(max_length=255, blank=True, default='')

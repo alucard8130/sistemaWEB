@@ -37,10 +37,14 @@
                     <div class="text-muted small">Pago confirmado el {{ p.fecha_confirmacion|date:"d/m/Y" }} · ${{ p.monto|floatformat:2 }} (IVA incluido)</div>
                 </div>
                 <div>
-                    {% if p.cfdi_estatus == 'timbrada' %}
+                    {% if p.cfdi_estatus == 'externa' %}
+                        <div class="small text-muted mt-2">Este pago ya fue facturado antes de activar la facturación en línea. Si necesitas una copia, solicítala a soporte.</div>
+                    {% elif p.cfdi_estatus == 'timbrada' %}
                         <span class="badge bg-success">Facturada</span>
                         <a class="btn btn-sm btn-outline-primary ms-2" href="{% url 'descargar_cfdi_membresia' p.pk 'pdf' %}"><i class="bi bi-file-earmark-pdf"></i> PDF</a>
                         <a class="btn btn-sm btn-outline-secondary" href="{% url 'descargar_cfdi_membresia' p.pk 'xml' %}"><i class="bi bi-file-earmark-code"></i> XML</a>
+                    {% elif p.cfdi_estatus == 'externa' %}
+                        <span class="badge bg-info text-dark">Facturado por fuera</span>    
                     {% elif p.cfdi_estatus == 'error' %}
                         <span class="badge bg-danger">Error al timbrar</span>
                     {% elif p.cfdi_estatus == 'pendiente' %}
