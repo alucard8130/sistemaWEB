@@ -15,7 +15,9 @@ from decimal import ROUND_HALF_UP, Decimal
 import pytz
 import requests
 from django.conf import settings
+from django.core.mail import send_mail
 from django.db import transaction
+from django.urls import reverse
 from django.utils import timezone
 
 logger = logging.getLogger(__name__)
@@ -203,6 +205,32 @@ def _mensaje_error(resp):
     texto = " | ".join(p for p in partes if p) or str(data)[:300]
     return f"HTTP {resp.status_code}: {texto}"
 
+def _notificar_factura_emitida(pago_id):
+    """Avisa por correo que la factura ya esta lista, con el enlace a Mis facturas.
+    Nunca lanza excepcion (el correo es secundario)."""
+    from principal.models import PagoMembresiaTransferencia
+
+    try:
+        pago = PagoMembresiaTransferencia.objects.select_related(
+            "perfil_usuario__empresa", "perfil_usuario__usuario"
+        ).get(pk=pago_id)
+        empresa = pago.perfil_usuario.empresa
+        email = (empresa.email if empresa else None) or pago.perfil_usuario.usuario.email
+        if not email:
+            return
+        base = getattr(settings, "SITIO_URL", "https://www.gesac.com.mx").rstrip("/")
+        enlace = base + reverse("mis_facturas_membresia")
+        send_mail(
+            "Tu factura de membresía ya está lista — GESAC",
+            f"Hola {pago.perfil_usuario.usuario.username},\n\n"
+            f"Emitimos la factura (CFDI) de tu pago de membresía por ${pago.monto:,.2f}.\n"
+            f"UUID: {pago.cfdi_uuid}\n\n"
+            f"Descarga el PDF y el XML en: {enlace}\n"
+            f"(Inicia sesión en GESAC y entra a Mi cuenta > Mis facturas de membresía.)",
+            None, [email], fail_silently=True,
+        )
+    except Exception: 
+        logger.exception("No se pudo enviar el correo de factura del pago %s", pago_id)
 
 def emitir_cfdi_membresia(pago_id):
     """Timbra el CFDI del pago. Idempotente: si ya está timbrada no hace nada.
@@ -268,6 +296,7 @@ def emitir_cfdi_membresia(pago_id):
             pago.save(update_fields=[
                 "cfdi_facturama_id", "cfdi_uuid", "cfdi_fecha", "cfdi_estatus", "cfdi_error",
             ])
+            transaction.on_commit(lambda: _notificar_factura_emitida(pago_id))
             return True, "Factura timbrada correctamente."
     except Exception as exc:  #  - nunca romper la confirmación del pago
         logger.exception("Error inesperado facturando pago %s", pago_id)
