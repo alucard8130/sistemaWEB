@@ -1,0 +1,32 @@
+{# Campos fiscales para la factura del pago. Espera: fiscal (dict), regimenes, usos_cfdi #}
+<div class="mb-3 p-3 rounded" style="background:#f8f5ff;border:1px solid #e9ddff;">
+    <div class="fw-semibold mb-1"><i class="bi bi-receipt me-1"></i> Datos para tu factura (CFDI 4.0)</div>
+    <small class="text-muted d-block mb-2">Al confirmar tu pago te facturamos automáticamente. Captura los datos tal como aparecen en tu constancia de situación fiscal; puedes dejarlos vacíos y completarlos después en <a href="{% url 'mis_facturas_membresia' %}">Mis facturas de membresía</a>.</small>
+    <div class="row g-2">
+        <div class="col-md-4">
+            <label class="form-label">RFC</label>
+            <input type="text" name="fiscal_rfc" class="form-control text-uppercase" maxlength="13" value="{{ fiscal.rfc }}">
+        </div>
+        <div class="col-md-8">
+            <label class="form-label">Razón social</label>
+            <input type="text" name="fiscal_razon_social" class="form-control text-uppercase" maxlength="255" value="{{ fiscal.razon_social }}">
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Régimen fiscal</label>
+            <select name="fiscal_regimen" class="form-select">
+                <option value="">Selecciona…</option>
+                {% for clave, nombre in regimenes %}<option value="{{ clave }}" {% if clave == fiscal.regimen %}selected{% endif %}>{{ clave }} — {{ nombre }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">C.P. fiscal</label>
+            <input type="text" name="fiscal_cp" class="form-control" maxlength="5" inputmode="numeric" value="{{ fiscal.cp }}">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Uso del CFDI</label>
+            <select name="fiscal_uso" class="form-select">
+                {% for clave, nombre in usos_cfdi %}<option value="{{ clave }}" {% if clave == fiscal.uso %}selected{% endif %}>{{ clave }} — {{ nombre }}</option>{% endfor %}
+            </select>
+        </div>
+    </div>
+</div>

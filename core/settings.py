@@ -281,6 +281,18 @@ FACTURAMA_HOST = (
 )
 FACTURAMA_TIMEOUT = 30  # segundos
 
+# --- Facturación de membresías GESAC (el EMISOR es SoftHeron, no las empresas cliente) ---
+# Sandbox: usa el emisor de pruebas de Facturama (EKU9003173C9 / 601 / 78000).
+FACTURAMA_EMISOR_RFC = os.getenv("FACTURAMA_EMISOR_RFC", "")
+FACTURAMA_EMISOR_NOMBRE = os.getenv("FACTURAMA_EMISOR_NOMBRE", "")
+FACTURAMA_EMISOR_REGIMEN = os.getenv("FACTURAMA_EMISOR_REGIMEN", "612")
+FACTURAMA_EMISOR_CP = os.getenv("FACTURAMA_EMISOR_CP", "")
+FACTURAMA_MEMBRESIA_SERIE = os.getenv("FACTURAMA_MEMBRESIA_SERIE", "MEM")
+FACTURAMA_MEMBRESIA_PRODUCTO = os.getenv("FACTURAMA_MEMBRESIA_PRODUCTO", "43231513")
+FACTURAMA_MEMBRESIA_UNIDAD = os.getenv("FACTURAMA_MEMBRESIA_UNIDAD", "E48")
+# Rutas (mismas que usa el timbrado de cuotas); se pueden cambiar sin tocar código.
+FACTURAMA_CFDI_PATH = os.getenv("FACTURAMA_CFDI_PATH", "/api-lite/3/cfdis")
+
 
 PORTAL_PAGOS_URL = os.getenv(
     "PORTAL_PAGOS_URL", "https://www.gesac.com.mx/visitante/login/"

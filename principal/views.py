@@ -83,6 +83,7 @@ from facturacion.models import (
     Pago,
 )
 from facturacion.utils import debe_mostrar_recordatorio_facturacion
+from principal import facturacion_membresia as _fm
 from gastos.models import Gasto, PagoGasto
 from locales.models import LocalComercial
 from presupuestos.models import Presupuesto, PresupuestoIngreso
@@ -6282,6 +6283,24 @@ def solicitar_pago_transferencia(request):
                 referencia=referencia or None,
                 comprobante=comprobante,
             )
+            # Datos fiscales para la factura (opcionales aqui; se pueden
+            # completar despues desde "Mis facturas de membresia").
+            if request.POST.get("fiscal_rfc"):
+                datos_fiscales, errores_fiscales = _fm.validar_datos_fiscales(
+                    request.POST.get("fiscal_rfc"),
+                    request.POST.get("fiscal_razon_social"),
+                    request.POST.get("fiscal_regimen"),
+                    request.POST.get("fiscal_cp"),
+                    request.POST.get("fiscal_uso"),
+                )
+                if errores_fiscales:
+                    messages.warning(
+                        request,
+                        "No guardamos tus datos fiscales (" + " ".join(errores_fiscales)
+                        + ") Puedes completarlos en Mis facturas de membresía.",
+                    )
+                else:
+                    _fm.guardar_datos_fiscales(pago_creado, datos_fiscales)
         _notificar_superusuarios_nueva_solicitud(pago_creado)
         messages.success(
             request,
@@ -6301,6 +6320,15 @@ def solicitar_pago_transferencia(request):
         {
             "plan_choices": PagoMembresiaTransferencia.PLAN_CHOICES,
             "config": config,
+            "fiscal": {
+                "rfc": perfil.empresa.rfc if perfil.empresa else "",
+                "razon_social": perfil.empresa.nombre if perfil.empresa else "",
+                "regimen": (perfil.empresa.regimen_fiscal or "") if perfil.empresa else "",
+                "cp": (perfil.empresa.codigo_postal or "") if perfil.empresa else "",
+                "uso": "G03",
+            },
+            "regimenes": _fm.REGIMENES,
+            "usos_cfdi": _fm.USOS_CFDI,
             "precio_anual": (
                 config.precio_plus_escuela * 11
                 if config and config.precio_plus_escuela is not None else None
@@ -6406,6 +6434,21 @@ def confirmar_pago_transferencia(request, pago_id):
             f"Pago confirmado -- {perfil.usuario.username} actualizado a {pago.get_plan_solicitado_display()}, "
             f"vigente hasta {perfil.fecha_vencimiento:%d/%m/%Y}.",
         )
+
+        # Factura automatica (fuera de la transaccion: un fallo de Facturama
+        # nunca debe deshacer la confirmacion del pago).
+        pago.refresh_from_db()
+        if pago.cfdi_estatus == "pendiente":
+            ok_cfdi, msg_cfdi = _fm.emitir_cfdi_membresia(pago.pk)
+            if ok_cfdi:
+                messages.success(request, f"CFDI emitido a {pago.cfdi_razon_social}.")
+            else:
+                messages.warning(request, f"El pago se confirmó, pero la factura no se emitió: {msg_cfdi}")
+        else:
+            messages.info(
+                request,
+                "El cliente aún no capturó sus datos fiscales; podrá facturar desde Mis facturas de membresía.",
+            )
         return redirect("lista_pagos_transferencia_pendientes")
 
     return render(

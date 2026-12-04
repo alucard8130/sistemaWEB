@@ -237,6 +237,27 @@ class PagoMembresiaTransferencia(models.Model):
     fecha_confirmacion = models.DateTimeField(null=True, blank=True)
     motivo_rechazo = models.CharField(max_length=255, blank=True, null=True)
 
+    # --- Facturación (CFDI 4.0 vía Facturama) de este pago de membresía ---
+    # Datos del receptor capturados por el cliente (se prellenan desde su Empresa).
+    CFDI_ESTATUS_CHOICES = [  # noqa: RUF012
+        ('sin_datos', 'Faltan datos fiscales'),
+        ('pendiente', 'Pendiente de timbrar'),
+        ('timbrada', 'Facturada'),
+        ('error', 'Error al timbrar'),
+    ]
+    cfdi_rfc = models.CharField(max_length=13, blank=True, default='')
+    cfdi_razon_social = models.CharField(max_length=255, blank=True, default='')
+    cfdi_regimen = models.CharField(max_length=3, blank=True, default='')
+    cfdi_cp = models.CharField(max_length=5, blank=True, default='')
+    cfdi_uso = models.CharField(max_length=4, blank=True, default='G03')
+    cfdi_estatus = models.CharField(
+        max_length=20, choices=CFDI_ESTATUS_CHOICES, default='sin_datos'
+    )
+    cfdi_facturama_id = models.CharField(max_length=64, blank=True, default='')
+    cfdi_uuid = models.CharField(max_length=40, blank=True, default='')
+    cfdi_fecha = models.DateTimeField(null=True, blank=True)
+    cfdi_error = models.TextField(blank=True, default='')
+
     class Meta:
         ordering = ['-fecha_solicitud']  # noqa: RUF012
 

@@ -1,4 +1,5 @@
 
+from principal import views_facturacion_membresia as facturacion_membresia_views
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
@@ -429,6 +430,9 @@ urlpatterns = [
     path('membresias/solicitar/', solicitar_pago_transferencia, name='solicitar_pago_transferencia'),
     path('membresias/pendientes/', lista_pagos_transferencia_pendientes, name='lista_pagos_transferencia_pendientes'),
     path('membresias/<int:pago_id>/confirmar/', confirmar_pago_transferencia, name='confirmar_pago_transferencia'),
+    path('membresias/mis-facturas/', facturacion_membresia_views.mis_facturas_membresia, name='mis_facturas_membresia'),
+    path('membresias/<int:pago_id>/facturar/', facturacion_membresia_views.facturar_pago_membresia, name='facturar_pago_membresia'),
+    path('membresias/<int:pago_id>/factura/<str:formato>/', facturacion_membresia_views.descargar_cfdi_membresia, name='descargar_cfdi_membresia'),
     path('membresias/<int:pago_id>/rechazar/', rechazar_pago_transferencia, name='rechazar_pago_transferencia'),
     path('membresias/dashboard/', views.dashboard_membresias, name='dashboard_membresias'),
     path('membresias/<int:perfil_id>/historial/', views.historial_pagos_perfil, name='historial_pagos_perfil'),
