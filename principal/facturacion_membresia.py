@@ -211,7 +211,7 @@ def emitir_cfdi_membresia(pago_id):
 
     try:
         with transaction.atomic():
-            pago = PagoMembresiaTransferencia.objects.select_for_update().select_related(
+            pago = PagoMembresiaTransferencia.objects.select_for_update(of=("self",)).select_related(
                 "perfil_usuario__empresa", "perfil_usuario__usuario"
             ).get(pk=pago_id)
 
@@ -269,7 +269,7 @@ def emitir_cfdi_membresia(pago_id):
                 "cfdi_facturama_id", "cfdi_uuid", "cfdi_fecha", "cfdi_estatus", "cfdi_error",
             ])
             return True, "Factura timbrada correctamente."
-    except Exception as exc:  # noqa: BLE001 - nunca romper la confirmación del pago
+    except Exception as exc:  #  - nunca romper la confirmación del pago
         logger.exception("Error inesperado facturando pago %s", pago_id)
         return False, f"Error inesperado al facturar: {exc}"
 
