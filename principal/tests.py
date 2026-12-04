@@ -97,7 +97,8 @@ class DescargaTests(SimpleTestCase):
         with mock.patch("principal.facturacion_membresia.requests.get", return_value=self._resp()) as g:
             data, tipo, nombre = fm.descargar_cfdi(pago, "pdf")
         self.assertEqual((data, tipo, nombre), (b"%PDF", "application/pdf", "factura_MEM7.pdf"))
-        self.assertTrue(g.call_args.args[0].endswith("/api-lite/3/cfdis/abc/pdf"))
+        #self.assertTrue(g.call_args.args[0].endswith("/api-lite/3/cfdis/abc/pdf"))
+        self.assertTrue(g.call_args.args[0].endswith("/cfdi/pdf/issuedLite/abc"))
 
     def test_descarga_base64(self):
         import base64
@@ -106,6 +107,14 @@ class DescargaTests(SimpleTestCase):
         with mock.patch("principal.facturacion_membresia.requests.get", return_value=resp):
             data, _, _ = fm.descargar_cfdi(pago, "xml")
         self.assertEqual(data, b"<xml/>")
+
+    def test_prueba_rutas_alternas_si_la_primera_da_404(self):
+        pago = pago_falso(cfdi_estatus="timbrada", cfdi_facturama_id="abc")
+        r404 = self._resp(status=404, json_data={"Message": "no existe"})
+        with mock.patch("principal.facturacion_membresia.requests.get", side_effect=[r404, self._resp()]) as g:
+            data, _, _ = fm.descargar_cfdi(pago, "pdf")
+        self.assertEqual(data, b"%PDF")
+        self.assertTrue(g.call_args.args[0].endswith("/api-lite/4/cfdis/pdf/abc"))
 
     def test_sin_factura_no_descarga(self):
         with self.assertRaises(fm.FacturamaError):

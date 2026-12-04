@@ -280,13 +280,30 @@ def descargar_cfdi(pago, formato):
         raise FacturamaError("Formato no válido.")
     if pago.cfdi_estatus != "timbrada" or not pago.cfdi_facturama_id:
         raise FacturamaError("Este pago todavía no tiene factura.")
-    url = f"{settings.FACTURAMA_HOST}{settings.FACTURAMA_CFDI_PATH}/{pago.cfdi_facturama_id}/{formato}"
-    try:
-        resp = requests.get(url, auth=_auth(), timeout=settings.FACTURAMA_TIMEOUT)
-    except requests.RequestException as exc:
-        raise FacturamaError(f"No se pudo conectar con Facturama: {exc}") from exc
-    if resp.status_code != 200:
-        raise FacturamaError(_mensaje_error(resp))
+    # El CFDI se timbra con api-lite; Facturama documenta la descarga de esos
+    # comprobantes como "issuedLite" (API Web) y, solo para XML, una ruta api-lite.
+    # Se prueban en orden hasta que una responda 200.
+    fid = pago.cfdi_facturama_id
+    rutas = [
+        f"/cfdi/{formato}/issuedLite/{fid}",
+        f"/api-lite/4/cfdis/{formato}/{fid}",
+        f"{settings.FACTURAMA_CFDI_PATH}/{fid}/{formato}",
+    ]
+    resp = None
+    ultimo_error = ""
+    for ruta in rutas:
+        try:
+            r = requests.get(
+                f"{settings.FACTURAMA_HOST}{ruta}", auth=_auth(), timeout=settings.FACTURAMA_TIMEOUT
+            )
+        except requests.RequestException as exc:
+            raise FacturamaError(f"No se pudo conectar con Facturama: {exc}") from exc
+        if r.status_code == 200:
+            resp = r
+            break
+        ultimo_error = _mensaje_error(r)
+    if resp is None:
+        raise FacturamaError(ultimo_error or "Facturama no regresó el archivo.")
 
     contenido = resp.content
     if "json" in resp.headers.get("Content-Type", "").lower():

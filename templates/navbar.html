@@ -536,6 +536,7 @@
             <li><a class="dropdown-item reporte-link" href="{% url 'solicitar_pago_transferencia' %}"><i class="bi bi-bank2 me-2"></i>Renovar con otros Medios de pago</a></li>
             {% endif %}
             {% endif %}
+            <li><a class="dropdown-item reporte-link" href="{% url 'mis_facturas_membresia' %}"><i class="bi bi-receipt me-2"></i>Mis facturas de membresía</a></li>
               {% if request.user.is_superuser %}
               <li><hr class="dropdown-divider"></li>
               <li><a class="dropdown-item reporte-link" href="{% url 'dashboard_membresias' %}"><i class="bi bi-bar-chart-fill me-2"></i>Estatus Membresías</a></li>

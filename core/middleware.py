@@ -56,6 +56,8 @@ URLS_PERMITIDAS_BLOQUEADO = {
     'solicitar_pago_transferencia', 'solicitar_pago_transferencia_escuela', 'membresia_vencida_escuela',
     'crear_sesion_pago', 'crear_sesion_pago_premium',
     'stripe_webhook',
+    # Facturas de membresia: el cliente debe poder facturar/descargar aun con cuenta bloqueada.
+    'mis_facturas_membresia', 'facturar_pago_membresia', 'descargar_cfdi_membresia',
     'password_reset', 'password_reset_done', 'password_reset_confirm', 'password_reset_complete',
 }
 
