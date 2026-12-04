@@ -6171,10 +6171,17 @@ def _renovar_vencimiento_transferencia(perfil, meses=1):
     Con meses=12 (anual), cubre 12 meses completos, terminando al fin
     del mes que esta 11 meses adelante de hoy.
     """
-    hoy = timezone.now().date()
+    hoy = timezone.localdate()
     mes_objetivo = hoy + relativedelta(months=meses - 1)
     ultimo_dia = calendar.monthrange(mes_objetivo.year, mes_objetivo.month)[1]
-    perfil.fecha_vencimiento = date(mes_objetivo.year, mes_objetivo.month, ultimo_dia)
+    # fecha_vencimiento es DateTimeField: se guarda como datetime con zona
+    # horaria (medianoche del ultimo dia, igual que antes), NO como date.
+    # Asi, en memoria sigue siendo datetime y las comparaciones posteriores
+    # (p. ej. sincronizar_miembros_empresa) no truenan con
+    # "'>=' not supported between 'datetime' and 'date'".
+    perfil.fecha_vencimiento = timezone.make_aware(
+        datetime(mes_objetivo.year, mes_objetivo.month, ultimo_dia)
+    )
     perfil.save(update_fields=['fecha_vencimiento'])
 
 
