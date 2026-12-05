@@ -1,6 +1,7 @@
 """Pantalla de saldos de vacaciones por empleado."""
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from empresas.decorators import premium_requerido
 from django.shortcuts import redirect, render
 from django.utils import timezone
 
@@ -10,6 +11,7 @@ from .views_turnos import _empresa
 
 
 @login_required
+@premium_requerido
 def vacaciones_saldos(request):
     empresa = _empresa(request)
     if not empresa:

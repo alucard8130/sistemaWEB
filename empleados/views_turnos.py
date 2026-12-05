@@ -7,6 +7,7 @@ import datetime as dt
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from empresas.decorators import premium_requerido
 from django.db import transaction
 from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
@@ -33,6 +34,7 @@ def _empresa(request):
 
 
 @login_required
+@premium_requerido
 def turno_lista(request):
     empresa = _empresa(request)
     if not empresa:
@@ -66,6 +68,7 @@ def _guardar_turno(request, empresa, turno=None):
 
 
 @login_required
+@premium_requerido
 def turno_crear(request):
     empresa = _empresa(request)
     if not empresa:
@@ -78,6 +81,7 @@ def turno_crear(request):
 
 
 @login_required
+@premium_requerido
 def turno_editar(request, pk):
     empresa = _empresa(request)
     turno = get_object_or_404(Turno, pk=pk, empresa=empresa) if empresa else None
@@ -142,6 +146,7 @@ def _mes_desde_request(request):
 
 
 @login_required
+@premium_requerido
 def turnos_calendario(request):
     empresa = _empresa(request)
     if not empresa:
@@ -186,6 +191,7 @@ def turnos_calendario(request):
 
 @login_required
 @require_POST
+@premium_requerido
 def turnos_asignar(request):
     empresa = _empresa(request)
     if not empresa:

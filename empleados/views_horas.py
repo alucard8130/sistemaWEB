@@ -4,6 +4,7 @@ import datetime as dt
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from empresas.decorators import premium_requerido
 from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -52,6 +53,7 @@ def _resumenes_semana(empresa, lunes, departamento=None):
 
 
 @login_required
+@premium_requerido
 def reporte_horas(request):
     empresa = _empresa(request)
     if not empresa:
@@ -95,6 +97,7 @@ def reporte_horas(request):
 
 
 @login_required
+@premium_requerido
 def exportar_reporte_horas(request):
     empresa = _empresa(request)
     if not empresa:
@@ -225,6 +228,7 @@ def _armar_fechas(fecha, horas, existente):
 
 
 @login_required
+@premium_requerido
 def registro_corregir(request, empleado_id, fecha):
     empresa = _empresa(request)
     empleado = get_object_or_404(Empleado, id=empleado_id)
@@ -298,6 +302,7 @@ def registro_corregir(request, empleado_id, fecha):
 
 
 @login_required
+@premium_requerido
 def extra_registrar(request, empleado_id, fecha):
     """Convierte las horas extra detectadas de un día en una incidencia 'Hora Extra'.
     Quien pulsa el botón es quien las autoriza; las horas se recalculan aquí, no vienen del navegador."""
@@ -345,6 +350,7 @@ def extra_registrar(request, empleado_id, fecha):
 
 
 @login_required
+@premium_requerido
 def bitacora_correcciones(request):
     empresa = _empresa(request)
     if not empresa:

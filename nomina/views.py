@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from empresas.decorators import premium_requerido
 from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -40,6 +41,7 @@ def validar_periodo_nomina(cuenta, periodo_inicio, periodo_fin, user=None):
 # Vista 1 -- Subir los XML de un periodo de nómina
 # ============================================================
 @login_required
+@premium_requerido
 def nueva_dispersion_nomina(request):
     empresa = _empresa_actual(request)  # ajusta a tu helper real de empresa actual
     if not empresa:
@@ -165,6 +167,7 @@ def nueva_dispersion_nomina(request):
 
 #vista borrar dispersionn nomina
 @login_required
+@premium_requerido
 def borrar_dispersion_nomina(request, dispersion_id):
     empresa = _empresa_actual(request)
     dispersion = get_object_or_404(DispersionNomina, id=dispersion_id, empresa=empresa)
@@ -187,6 +190,7 @@ def borrar_dispersion_nomina(request, dispersion_id):
 
 
 @login_required
+@premium_requerido
 def revisar_dispersion_nomina(request, dispersion_id):
     empresa = _empresa_actual(request)
     dispersion = get_object_or_404(DispersionNomina, id=dispersion_id, empresa=empresa)
@@ -428,6 +432,7 @@ def revisar_dispersion_nomina(request, dispersion_id):
 #     return redirect("detalle_dispersion_nomina", dispersion_id=dispersion.id)
 
 @login_required
+@premium_requerido
 def confirmar_dispersion_nomina(request, dispersion_id):
     empresa = _empresa_actual(request)
     dispersion = get_object_or_404(DispersionNomina, id=dispersion_id, empresa=empresa)
@@ -543,6 +548,7 @@ def confirmar_dispersion_nomina(request, dispersion_id):
 # ============================================================
 
 @login_required
+@premium_requerido
 def detalle_dispersion_nomina(request, dispersion_id):
     empresa = _empresa_actual(request)
     dispersion = get_object_or_404(DispersionNomina, id=dispersion_id, empresa=empresa)
@@ -560,6 +566,7 @@ def detalle_dispersion_nomina(request, dispersion_id):
 # ============================================================
 
 @login_required
+@premium_requerido
 def lista_dispersiones_nomina(request):
     empresa = _empresa_actual(request)
     if not empresa:
@@ -645,6 +652,7 @@ def lista_dispersiones_nomina(request):
 
 
 @login_required
+@premium_requerido
 def exportar_dispersiones_nomina_excel(request):
     empresa = _empresa_actual(request)
     if not empresa:

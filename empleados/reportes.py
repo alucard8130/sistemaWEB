@@ -3,6 +3,7 @@ import calendar
 from datetime import date, timedelta
 
 from django.contrib.auth.decorators import login_required
+from empresas.decorators import premium_requerido
 from django.shortcuts import render, get_object_or_404, redirect
 from django.http import HttpResponse, JsonResponse
 from django.contrib import messages
@@ -118,6 +119,7 @@ def _resumen_asistencia(empresa, fecha_inicio, fecha_fin, departamento=None):
  
  
 @login_required
+@premium_requerido
 def reporte_asistencia(request):
     empresa = request.user.perfilusuario.empresa
     fecha_inicio, fecha_fin = _rango_fechas_desde_request(request)
@@ -154,6 +156,7 @@ def reporte_asistencia(request):
  
 @login_required
 @require_POST
+@premium_requerido
 def detectar_faltas_manual(request):
     """Corre la detección de faltas para TODO un rango de fechas (el mismo
     periodo que ya se tenga filtrado en el reporte), disparada manualmente
@@ -195,6 +198,7 @@ def detectar_faltas_manual(request):
  
  
 @login_required
+@premium_requerido
 def exportar_reporte_asistencia(request):
     empresa = request.user.perfilusuario.empresa
     fecha_inicio, fecha_fin = _rango_fechas_desde_request(request)
