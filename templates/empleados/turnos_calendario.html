@@ -1,0 +1,115 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="UTF-8">
+    <title>Calendario de turnos</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Rubik&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <style>
+        .cal-wrap { overflow-x: auto; }
+        .cal { border-collapse: separate; border-spacing: 2px; font-size: .78rem; }
+        .cal th, .cal td { text-align: center; min-width: 34px; padding: 3px 2px; }
+        .cal th.nombre, .cal td.nombre { text-align: left; min-width: 160px; position: sticky; left: 0; background: #fff; z-index: 1; padding-right: 8px; white-space: nowrap; }
+        .cal-trabajo { background: #d1e7dd; border-radius: 4px; }
+        .cal-descanso { background: #e9ecef; color: #6c757d; border-radius: 4px; }
+        .cal-trabajo.asig { box-shadow: inset 0 0 0 1.5px #198754; }
+        .cal-descanso.asig { box-shadow: inset 0 0 0 1.5px #6c757d; }
+        .cal .finde { color: #b02a37; }
+        .cal .festivo { background: #fff3cd; }
+    </style>
+</head>
+<body>
+    {% include 'navbar.html' %}
+    {% include 'loading_overlay.html' %}
+
+    <div class="container-fluid mt-4">
+        {% for message in messages %}
+            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
+                {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <h2 class="mb-0">Calendario de turnos</h2>
+            <div class="d-flex gap-2 align-items-center">
+                <a href="?mes={{ mes_anterior }}" class="btn btn-outline-secondary btn-sm reporte-link"><i class="bi bi-chevron-left"></i></a>
+                <strong>{{ mes|date:"F Y"|capfirst }}</strong>
+                <a href="?mes={{ mes_siguiente }}" class="btn btn-outline-secondary btn-sm reporte-link"><i class="bi bi-chevron-right"></i></a>
+                <a href="{% url 'turno_lista' %}" class="btn btn-outline-primary btn-sm reporte-link ms-2">Turnos</a>
+            </div>
+        </div>
+
+        <p class="text-muted small mb-2">
+            <span class="cal-trabajo px-2">Trabaja</span> <span class="cal-descanso px-2">D = descanso</span>
+            · Con borde: día asignado en el calendario. Sin borde: sale del horario semanal del empleado.
+            Fondo amarillo: festivo oficial.
+        </p>
+
+        <div class="cal-wrap border rounded-3 p-2 mb-4">
+            <table class="cal">
+                <thead>
+                    <tr>
+                        <th class="nombre">Empleado</th>
+                        {% for d in dias %}<th class="{% if d.finde %}finde{% endif %} {% if d.festivo %}festivo{% endif %}">{{ d.sem }}<br>{{ d.n }}</th>{% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for fila in filas %}
+                    <tr>
+                        <td class="nombre">{{ fila.empleado.nombre }}{% if fila.empleado.modo_horario == 'rotativo' %} <i class="bi bi-arrow-repeat text-primary" title="Modo rotativo"></i>{% endif %}</td>
+                        {% for c in fila.celdas %}<td class="{{ c.clase }}{% if c.asignado %} asig{% endif %}" {% if c.titulo %}title="{{ c.titulo }}"{% endif %}>{{ c.texto }}</td>{% endfor %}
+                    </tr>
+                    {% empty %}
+                    <tr><td class="nombre text-muted">No hay empleados activos.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card mb-5">
+            <div class="card-header"><strong>Asignar turnos</strong></div>
+            <div class="card-body">
+                {% if not hay_turnos %}
+                    <div class="alert alert-info mb-0">Primero crea al menos un turno en <a href="{% url 'turno_crear' %}">Nuevo turno</a>.</div>
+                {% else %}
+                <form method="post" action="{% url 'turnos_asignar' %}">
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        <div class="col-md-4">{{ form.empleados.label_tag }} {{ form.empleados }}<div class="form-text">Ctrl/⌘ + clic para elegir varios.</div></div>
+                        <div class="col-md-8">
+                            <div class="row g-3">
+                                <div class="col-md-6">{{ form.turno.label_tag }} {{ form.turno }}</div>
+                                <div class="col-md-6">{{ form.arranca.label_tag }} {{ form.arranca }}</div>
+                                <div class="col-md-3">{{ form.fecha_inicio.label_tag }} {{ form.fecha_inicio }}</div>
+                                <div class="col-md-3">{{ form.fecha_fin.label_tag }} {{ form.fecha_fin }}</div>
+                                <div class="col-md-3">{{ form.dias_trabajo.label_tag }} {{ form.dias_trabajo }}</div>
+                                <div class="col-md-3">{{ form.dias_descanso.label_tag }} {{ form.dias_descanso }}</div>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">{{ form.pasar_a_rotativo }} {{ form.pasar_a_rotativo.label_tag }}</div>
+                            <div class="form-text">{{ form.pasar_a_rotativo.help_text }}</div>
+                        </div>
+                        <div class="col-12">
+                            <p class="text-muted small mb-2">
+                                Ejemplos: 12x12 con descanso 2x2 → 2 días de trabajo y 2 de descanso. Turno fijo todos los días → 7 de trabajo y 0 de descanso.
+                                Lo asignado sustituye lo que ya hubiera en esas fechas. Para la cuadrilla que descansa mientras la otra trabaja, repite con "Empieza descansando".
+                            </p>
+                            <button type="submit" class="btn btn-primary"><i class="bi bi-calendar-check me-1"></i> Asignar</button>
+                        </div>
+                    </div>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {% include 'tool_bar.html' %}
+    <script src="{% static 'js/script.js' %}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 from django.urls import path
 
-from empleados import reportes, views_asistencia
+from empleados import reportes, views_asistencia, views_turnos
 
 from . import views
 
@@ -19,6 +19,13 @@ urlpatterns = [
     path('reporte/', reportes.reporte_asistencia, name='reporte_asistencia'),
     path('reporte/exportar/', reportes.exportar_reporte_asistencia, name='exportar_reporte_asistencia'),
     path('reporte/detectar-faltas/', reportes.detectar_faltas_manual, name='detectar_faltas_manual'),
+
+    # Turnos y calendario de descansos
+    path('turnos/', views_turnos.turno_lista, name='turno_lista'),
+    path('turnos/nuevo/', views_turnos.turno_crear, name='turno_crear'),
+    path('turnos/<int:pk>/editar/', views_turnos.turno_editar, name='turno_editar'),
+    path('turnos/calendario/', views_turnos.turnos_calendario, name='turnos_calendario'),
+    path('turnos/asignar/', views_turnos.turnos_asignar, name='turnos_asignar'),
 
     path('empleados/vacaciones/<int:incidencia_id>/pdf/', views.generar_solicitud_vacaciones_pdf, name='solicitud_vacaciones_pdf'),
     path('empleados/permiso/<int:incidencia_id>/pdf/', views.generar_solicitud_permiso_pdf, name='solicitud_permiso_pdf'),

@@ -43,7 +43,7 @@
                 <form method="post" class="p-4 rounded custom-form">
                     {% csrf_token %}
                     {% for field in form %}
-                        {% if field.name == 'hora_entrada_esperada' or field.name == 'hora_salida_esperada' %}
+                        {% if field.name == 'hora_entrada_esperada' or field.name == 'hora_salida_esperada' or field.name == 'turno' or field.name == 'modo_horario' or field.name == 'dias_laborales' %}
                             <div class="mb-3">
                                 {{ field.label_tag }}
                                 {{ field }}

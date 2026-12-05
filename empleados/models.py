@@ -1,6 +1,7 @@
 
 # Create your models here.
 import uuid
+from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.db import models
@@ -8,6 +9,41 @@ from django.utils import timezone
 
 from empresas.models import Empresa
 from django.contrib.auth.models import User
+
+
+
+class Turno(models.Model):
+    """Turno de trabajo de una empresa (ej. Matutino 08:00-17:00, Nocturno 19:00-07:00).
+    Si la hora de salida es igual o menor que la de entrada, el turno cruza la medianoche
+    y la salida cae al día siguiente."""
+
+    empresa = models.ForeignKey(Empresa, on_delete=models.CASCADE, related_name='turnos')
+    nombre = models.CharField(max_length=60)
+    hora_entrada = models.TimeField()
+    hora_salida = models.TimeField()
+    tolerancia_minutos = models.PositiveIntegerField(
+        default=10, help_text="Minutos de gracia antes de contar retardo"
+    )
+    activo = models.BooleanField(default=True)
+
+    class Meta:
+        unique_together = ('empresa', 'nombre')
+        ordering = ['nombre']  # noqa: RUF012
+
+    def __str__(self):
+        return f"{self.nombre} ({self.hora_entrada:%H:%M}-{self.hora_salida:%H:%M})"
+
+    @property
+    def cruza_medianoche(self):
+        return self.hora_salida <= self.hora_entrada
+
+    @property
+    def duracion_horas(self):
+        entrada = datetime.combine(datetime(2000, 1, 1), self.hora_entrada)
+        salida = datetime.combine(datetime(2000, 1, 1), self.hora_salida)
+        if self.cruza_medianoche:
+            salida += timedelta(days=1)
+        return round((salida - entrada).total_seconds() / 3600, 2)
 
 
 class Empleado(models.Model):
@@ -49,6 +85,22 @@ class Empleado(models.Model):
     tolerancia_minutos = models.PositiveIntegerField(
         default=10, help_text="Minutos de gracia antes de contar retardo"
     )
+    # --- Turnos y descansos -------------------------------------------------
+    MODO_SEMANAL = 'semanal'
+    MODO_ROTATIVO = 'rotativo'
+    MODO_HORARIO_CHOICES = [  # noqa: RUF012
+        (MODO_SEMANAL, 'Semanal fijo'),
+        (MODO_ROTATIVO, 'Rotativo (según calendario)'),
+    ]
+    turno = models.ForeignKey(
+        'Turno', on_delete=models.SET_NULL, null=True, blank=True, related_name='empleados',
+        help_text="Turno base. Si se deja vacío se usan las horas de entrada/salida esperadas de arriba.",
+    )
+    modo_horario = models.CharField(max_length=10, choices=MODO_HORARIO_CHOICES, default=MODO_SEMANAL)
+    dias_laborales = models.CharField(
+        max_length=13, default='0,1,2,3,4,5',
+        help_text="Días de la semana que trabaja (0=lunes ... 6=domingo). Solo aplica en modo semanal.",
+    )
     fecha_creacion = models.DateTimeField(auto_now_add=True)
     fecha_actualizacion = models.DateTimeField(auto_now=True)
     # NUEVO: una vez que el horario se edita (después de la creación), se bloquea
@@ -61,6 +113,10 @@ class Empleado(models.Model):
         #return f"{self.nombre} ({self.empresa.nombre})"
         return f"{self.nombre}"
     
+    @property
+    def dias_laborales_lista(self):
+        return [int(d) for d in (self.dias_laborales or '').split(',') if d.strip().isdigit()]
+
     @property
     def url_marcar_asistencia(self):
         """Ruta relativa del link único para marcar asistencia (sin dominio)."""
@@ -136,6 +192,8 @@ class RegistroAsistencia(models.Model):
     lng_salida = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True)
     distancia_metros_salida = models.FloatField(null=True, blank=True)
     dentro_de_rango_salida = models.BooleanField(null=True, blank=True)
+    # La jornada quedó abierta (sin salida) y ya pasó el tiempo máximo: lo marca revisar_asistencia.
+    salida_olvidada = models.BooleanField(default=False)
 
     @property
     def en_comida(self):
@@ -155,6 +213,22 @@ class RegistroAsistencia(models.Model):
         verbose_name_plural = 'Registros de Asistencia'
         unique_together = ('empleado', 'fecha')  # un registro por empleado por día
         ordering = ['-fecha']  # noqa: RUF012
+
+
+class AsignacionTurno(models.Model):
+    """Calendario de turnos: qué turno trabaja un empleado en una fecha concreta.
+    turno vacío = día de descanso. Sirve para esquemas rotativos (ej. 12x12, 2x2)."""
+
+    empleado = models.ForeignKey(Empleado, on_delete=models.CASCADE, related_name='asignaciones_turno')
+    fecha = models.DateField()
+    turno = models.ForeignKey(Turno, on_delete=models.CASCADE, null=True, blank=True, related_name='asignaciones')
+
+    class Meta:
+        unique_together = ('empleado', 'fecha')
+        ordering = ['fecha']  # noqa: RUF012
+
+    def __str__(self):
+        return f"{self.empleado.nombre} {self.fecha}: {self.turno.nombre if self.turno else 'Descanso'}"
 
 
 class UbicacionEnVivo(models.Model):

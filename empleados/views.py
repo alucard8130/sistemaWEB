@@ -62,6 +62,9 @@ def empleado_editar(request, pk):
     # Guardamos los valores originales para comparar después de validar el form
     hora_entrada_original = empleado.hora_entrada_esperada
     hora_salida_original = empleado.hora_salida_esperada
+    turno_original = empleado.turno_id
+    modo_original = empleado.modo_horario
+    dias_original = empleado.dias_laborales
 
     if request.method == 'POST':
         form = EmpleadoForm(request.POST, instance=empleado, user=request.user)
@@ -69,15 +72,22 @@ def empleado_editar(request, pk):
             nuevo_entrada = form.cleaned_data.get('hora_entrada_esperada')
             nuevo_salida = form.cleaned_data.get('hora_salida_esperada')
 
+            nuevo_turno = form.cleaned_data.get('turno')
             intenta_cambiar_horario = (
                 nuevo_entrada != hora_entrada_original or
-                nuevo_salida != hora_salida_original
+                nuevo_salida != hora_salida_original or
+                (nuevo_turno.pk if nuevo_turno else None) != turno_original or
+                form.cleaned_data.get('modo_horario') != modo_original or
+                form.cleaned_data.get('dias_laborales') != dias_original
             )
 
             if intenta_cambiar_horario and empleado.horario_bloqueado and not request.user.is_superuser:
                 # Bloqueado: se ignora el cambio de horario, se guarda el resto normal
                 form.instance.hora_entrada_esperada = hora_entrada_original
                 form.instance.hora_salida_esperada = hora_salida_original
+                form.instance.turno_id = turno_original
+                form.instance.modo_horario = modo_original
+                form.instance.dias_laborales = dias_original
                 messages.warning(
                     request,
                     "El horario esperado de este empleado ya fue editado antes y está bloqueado. "

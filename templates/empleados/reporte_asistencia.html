@@ -203,7 +203,7 @@
                                         —
                                     {% endif %}
                                 </td>
-                                <td>{{ r.hora_salida|time:"H:i"|default:"—" }}</td>
+                                <td>{{ r.hora_salida|time:"H:i"|default:"—" }}{% if r.salida_olvidada %} <span class="badge bg-warning text-dark" title="La jornada quedó abierta sin marcar salida">sin salida</span>{% endif %}</td>
                                 <td>
                                     {% if r.dentro_de_rango_entrada == False %}
                                         <span class="badge bg-danger badge-fuera-rango">Fuera de rango</span>

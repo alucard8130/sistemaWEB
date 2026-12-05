@@ -1,0 +1,68 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="UTF-8">
+    <title>Turnos y descansos</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Rubik&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+    {% include 'navbar.html' %}
+    {% include 'loading_overlay.html' %}
+
+    <div class="container mt-4">
+        {% for message in messages %}
+            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
+                {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <h2 class="mb-0">Turnos y descansos</h2>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{% url 'turno_crear' %}" class="btn btn-crear reporte-link"><i class="bi bi-plus-circle me-1"></i> Nuevo turno</a>
+                <a href="{% url 'turnos_calendario' %}" class="btn btn-outline-primary reporte-link"><i class="bi bi-calendar3 me-1"></i> Calendario de turnos</a>
+                <a href="{% url 'empleado_lista' %}" class="btn btn-outline-secondary reporte-link">Empleados</a>
+            </div>
+        </div>
+
+        <p class="text-muted small">
+            Un turno define la hora de entrada y salida. Si la salida es menor que la entrada (ej. 19:00 a 07:00)
+            el turno cruza la medianoche. Asigna el turno a cada empleado desde su ficha, o usa el calendario para
+            esquemas rotativos (12x12, 2 días de trabajo por 2 de descanso, etc.).
+        </p>
+
+        <div class="table-responsive rounded-3 border">
+            <table class="table align-middle mb-0 shadow-sm table-hover">
+                <thead>
+                    <tr><th>Turno</th><th>Entrada</th><th>Salida</th><th>Duración</th><th>Tolerancia</th><th>Empleados</th><th>Estado</th><th></th></tr>
+                </thead>
+                <tbody>
+                    {% for t in turnos %}
+                    <tr>
+                        <td>{{ t.nombre }}{% if t.cruza_medianoche %} <span class="badge bg-dark" title="La salida es al día siguiente"><i class="bi bi-moon-stars"></i> nocturno</span>{% endif %}</td>
+                        <td>{{ t.hora_entrada|time:"H:i" }}</td>
+                        <td>{{ t.hora_salida|time:"H:i" }}</td>
+                        <td>{{ t.duracion_horas|floatformat:"-1" }} h{% if t.duracion_horas > 12 %} <span class="badge bg-danger" title="La jornada máxima con horas extra es de 12 horas">&gt; 12 h</span>{% endif %}</td>
+                        <td>{{ t.tolerancia_minutos }} min</td>
+                        <td>{{ t.n_empleados }}</td>
+                        <td>{% if t.activo %}<span class="badge bg-success">Activo</span>{% else %}<span class="badge bg-secondary">Inactivo</span>{% endif %}</td>
+                        <td class="text-end"><a href="{% url 'turno_editar' t.pk %}" class="btn btn-sm btn-outline-secondary reporte-link"><i class="bi bi-pencil"></i> Editar</a></td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="8" class="text-center text-muted py-4">Aún no hay turnos. Crea el primero con "Nuevo turno".</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% include 'tool_bar.html' %}
+    <script src="{% static 'js/script.js' %}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

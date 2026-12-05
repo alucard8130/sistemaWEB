@@ -1,12 +1,20 @@
 from django import forms
 
-from .models import Empleado, Incidencia, SolicitudPrestamo
+from .models import Empleado, Incidencia, SolicitudPrestamo, Turno
+
+DIAS_SEMANA = [('0', 'Lunes'), ('1', 'Martes'), ('2', 'Miércoles'), ('3', 'Jueves'), ('4', 'Viernes'), ('5', 'Sábado'), ('6', 'Domingo')]
 
 
 class EmpleadoForm(forms.ModelForm):
+    dias_laborales = forms.MultipleChoiceField(
+        choices=DIAS_SEMANA, required=False, widget=forms.CheckboxSelectMultiple,
+        label='Días que trabaja',
+        help_text="Solo aplica en modo semanal. Los días que no marques son descanso (no generan falta).",
+    )
+
     class Meta:
         model = Empleado
-        fields = ['empresa', 'nombre','rfc', 'puesto', 'departamento','telefono', 'email', 'activo','hora_entrada_esperada', 'hora_salida_esperada', 'tolerancia_minutos',]  # noqa: RUF012
+        fields = ['empresa', 'nombre','rfc', 'puesto', 'departamento','telefono', 'email', 'activo','hora_entrada_esperada', 'hora_salida_esperada', 'tolerancia_minutos', 'turno', 'modo_horario', 'dias_laborales',]  # noqa: RUF012
 
         widgets = {  # noqa: RUF012
                 'hora_entrada_esperada': forms.TimeInput(attrs={'type': 'time'}),
@@ -37,13 +45,42 @@ class EmpleadoForm(forms.ModelForm):
         self.fields['hora_entrada_esperada'].required = False
         self.fields['hora_salida_esperada'].required = False
 
+        # Turno: solo los turnos activos de la empresa del empleado (o del usuario)
+        empresa = None
+        if self.instance and self.instance.pk:
+            empresa = self.instance.empresa
+        elif user and not user.is_superuser:
+            empresa = getattr(getattr(user, 'perfilusuario', None), 'empresa', None)
+        turnos = Turno.objects.filter(activo=True)
+        if empresa:
+            turnos = turnos.filter(empresa=empresa)
+        self.fields['turno'].queryset = turnos
+        self.fields['turno'].required = False
+        self.fields['turno'].empty_label = '— Sin turno (usar horas esperadas) —'
+        self.initial['dias_laborales'] = [str(d) for d in self.instance.dias_laborales_lista]
+
         # Aplicar Bootstrap a cada campo
         for field_name, field in self.fields.items():
             widget = field.widget
+            if isinstance(widget, forms.CheckboxSelectMultiple):
+                continue
             if isinstance(widget, forms.CheckboxInput):
                 widget.attrs['class'] = 'form-check-input'
             elif isinstance(widget, (forms.TextInput, forms.Select, forms.EmailInput, forms.Textarea,forms.NumberInput)):
                 widget.attrs['class'] = 'form-control'
+
+    def clean_dias_laborales(self):
+        return ','.join(sorted(self.cleaned_data.get('dias_laborales') or []))
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get('modo_horario') == Empleado.MODO_SEMANAL and not cleaned.get('dias_laborales'):
+            self.add_error('dias_laborales', 'Marca al menos un día de trabajo (o cambia a modo rotativo).')
+        turno = cleaned.get('turno')
+        empresa = cleaned.get('empresa') or (self.instance.empresa if self.instance.pk else None)
+        if turno and empresa and turno.empresa_id != empresa.pk:
+            self.add_error('turno', 'Ese turno pertenece a otra empresa.')
+        return cleaned
 
 
 class IncidenciaForm(forms.ModelForm):
@@ -88,3 +125,38 @@ class SolicitudPrestamoForm(forms.ModelForm):
 
  
 
+
+
+
+class TurnoForm(forms.ModelForm):
+    class Meta:
+        model = Turno
+        fields = ['nombre', 'hora_entrada', 'hora_salida', 'tolerancia_minutos', 'activo']  # noqa: RUF012
+        widgets = {  # noqa: RUF012
+            'hora_entrada': forms.TimeInput(attrs={'type': 'time'}, format='%H:%M'),
+            'hora_salida': forms.TimeInput(attrs={'type': 'time'}, format='%H:%M'),
+        }
+        help_texts = {  # noqa: RUF012
+            'hora_salida': 'Si es menor o igual a la entrada (ej. 19:00 a 07:00), el turno cruza la medianoche.',
+        }
+
+    def __init__(self, *args, empresa=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.empresa = empresa
+        for field in self.fields.values():
+            if isinstance(field.widget, forms.CheckboxInput):
+                field.widget.attrs['class'] = 'form-check-input'
+            else:
+                field.widget.attrs['class'] = 'form-control'
+
+    def clean(self):
+        cleaned = super().clean()
+        nombre = (cleaned.get('nombre') or '').strip()
+        entrada, salida = cleaned.get('hora_entrada'), cleaned.get('hora_salida')
+        if entrada and salida and entrada == salida:
+            self.add_error('hora_salida', 'La salida no puede ser igual a la entrada.')
+        if nombre and self.empresa:
+            repetido = Turno.objects.filter(empresa=self.empresa, nombre__iexact=nombre).exclude(pk=self.instance.pk)
+            if repetido.exists():
+                self.add_error('nombre', 'Ya existe un turno con ese nombre en la empresa.')
+        return cleaned

@@ -13,6 +13,7 @@ from django.templatetags import tz
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from .horarios import fecha_de_jornada, horario_esperado, registro_abierto
 from .models import Empleado, Incidencia, RegistroAsistencia, UbicacionEnVivo
 from .utils import calcular_distancia_metros
 
@@ -20,8 +21,10 @@ from .utils import calcular_distancia_metros
 def marcar_asistencia(request, token):
     """Página que ve el empleado en su celular al abrir su link único."""
     empleado = get_object_or_404(Empleado, token_asistencia=token, activo=True)
-    hoy = timezone.localdate()
-    registro = RegistroAsistencia.objects.filter(empleado=empleado, fecha=hoy).first()
+    ahora = timezone.localtime()
+    # Jornada en curso (puede ser de ayer si el turno cruza la medianoche) o, si no hay, la de hoy
+    registro = registro_abierto(empleado, ahora) or RegistroAsistencia.objects.filter(
+        empleado=empleado, fecha=fecha_de_jornada(empleado, ahora)).first()
 
     en_comida = bool(registro and registro.hora_inicio_comida and not registro.hora_fin_comida)
 
@@ -43,24 +46,25 @@ def marcar_asistencia(request, token):
     return render(request, 'empleados/marcar_asistencia.html', contexto)
 
 
-def _registrar_retardo_si_aplica(empleado, ahora, hoy):
+def _registrar_retardo_si_aplica(empleado, ahora, fecha):
     """Crea una Incidencia tipo 'retardo' automáticamente si la hora de
-    entrada real pasa la hora esperada + tolerancia. No duplica si ya
-    existe una incidencia de retardo para ese empleado ese día."""
-    if not empleado.hora_entrada_esperada:
+    entrada real pasa la hora esperada (del turno que le toca ese día) + tolerancia.
+    No duplica si ya existe una incidencia de retardo para ese empleado ese día.
+    Si ese día no le toca trabajar (descanso/festivo) no hay retardo."""
+    horario = horario_esperado(empleado, fecha)
+    if not horario or not horario['entrada']:
         return
 
-    limite_naive = datetime.combine(hoy, empleado.hora_entrada_esperada) + timedelta(minutes=empleado.tolerancia_minutos)
-    limite = timezone.make_aware(limite_naive) if timezone.is_naive(limite_naive) else limite_naive
+    limite = horario['entrada'] + timedelta(minutes=horario['tolerancia'])
 
     if ahora > limite:
         Incidencia.objects.get_or_create(
             empleado=empleado,
             tipo='retardo',
-            fecha=hoy,
+            fecha=fecha,
             defaults={
                 'descripcion': f"Retardo detectado automáticamente por el checador: entró a las {timezone.localtime(ahora).strftime('%H:%M')} "
-                               f"(esperado: {empleado.hora_entrada_esperada.strftime('%H:%M')})"
+                               f"(esperado: {timezone.localtime(horario['entrada']).strftime('%H:%M')})"
             }
         )
 
@@ -77,10 +81,18 @@ def api_marcar_entrada(request, token):
     lat = data.get('lat')
     lng = data.get('lng')
 
-    hoy = timezone.localdate()
     ahora = timezone.localtime()
+    fecha = fecha_de_jornada(empleado, ahora)
 
-    registro, _creado = RegistroAsistencia.objects.get_or_create(empleado=empleado, fecha=hoy)
+    abierto = registro_abierto(empleado, ahora)
+    if abierto:
+        if abierto.fecha == fecha:
+            return JsonResponse({'error': 'Ya marcaste tu entrada hoy.'}, status=400)
+        return JsonResponse({
+            'error': f"Tienes una jornada abierta desde las {timezone.localtime(abierto.hora_entrada):%H:%M}. Marca tu salida primero."
+        }, status=400)
+
+    registro, _creado = RegistroAsistencia.objects.get_or_create(empleado=empleado, fecha=fecha)
 
     if registro.hora_entrada:
         return JsonResponse({'error': 'Ya marcaste tu entrada hoy.'}, status=400)
@@ -101,7 +113,7 @@ def api_marcar_entrada(request, token):
 
     registro.save()
 
-    _registrar_retardo_si_aplica(empleado, ahora, hoy)
+    _registrar_retardo_si_aplica(empleado, ahora, fecha)
 
     mensaje = "✅ Entrada registrada correctamente."
     if registro.dentro_de_rango_entrada is False:
@@ -125,11 +137,11 @@ def api_marcar_salida(request, token):
     hoy = timezone.localdate()
     ahora = timezone.localtime()
 
-    registro = RegistroAsistencia.objects.filter(empleado=empleado, fecha=hoy).first()
-    if not registro or not registro.hora_entrada:
+    registro = registro_abierto(empleado, ahora)
+    if not registro:
+        if RegistroAsistencia.objects.filter(empleado=empleado, fecha=hoy, hora_salida__isnull=False).exists():
+            return JsonResponse({'error': 'Ya marcaste tu salida hoy.'}, status=400)
         return JsonResponse({'error': 'Primero debes marcar tu entrada.'}, status=400)
-    if registro.hora_salida:
-        return JsonResponse({'error': 'Ya marcaste tu salida hoy.'}, status=400)
 
     registro.hora_salida = ahora
     registro.lat_salida = lat
@@ -166,11 +178,11 @@ def api_marcar_inicio_comida(request, token):
     hoy = timezone.localdate()
     ahora = timezone.localtime()
 
-    registro = RegistroAsistencia.objects.filter(empleado=empleado, fecha=hoy).first()
-    if not registro or not registro.hora_entrada:
+    registro = registro_abierto(empleado, ahora)
+    if not registro:
+        if RegistroAsistencia.objects.filter(empleado=empleado, fecha=hoy, hora_salida__isnull=False).exists():
+            return JsonResponse({'error': 'Ya marcaste tu salida hoy, no puedes registrar comida.'}, status=400)
         return JsonResponse({'error': 'Primero debes marcar tu entrada.'}, status=400)
-    if registro.hora_salida:
-        return JsonResponse({'error': 'Ya marcaste tu salida hoy, no puedes registrar comida.'}, status=400)
     if registro.hora_inicio_comida:
         return JsonResponse({'error': 'Ya marcaste tu salida a comer hoy.'}, status=400)
 
@@ -204,7 +216,7 @@ def api_marcar_fin_comida(request, token):
     hoy = timezone.localdate()
     ahora = timezone.localtime()
 
-    registro = RegistroAsistencia.objects.filter(empleado=empleado, fecha=hoy).first()
+    registro = registro_abierto(empleado, ahora)
     if not registro or not registro.hora_inicio_comida:
         return JsonResponse({'error': 'Primero debes marcar tu salida a comer.'}, status=400)
     if registro.hora_fin_comida:
