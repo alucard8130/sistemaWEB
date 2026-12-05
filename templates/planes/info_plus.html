@@ -1,4 +1,5 @@
 {% load static %}
+{% load humanize %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -168,11 +169,11 @@
                 <div class="plus-price-wrap">
                     <div class="plus-price-card">
                         <small>Mensual</small>
-                        <strong>$699 MXN</strong>
+                        <strong>{% if precios_planes %}${{ precios_planes.plus_mensual|floatformat:"-2"|intcomma }} MXN{% else %}Consultar{% endif %}</strong>
                     </div>
                     <div class="plus-price-card plus-price-card-alt">
                         <small>Anual (1 mes de regalo)</small>
-                        <strong>$7,689 MXN pago único</strong>
+                        <strong>{% if precios_planes %}${{ precios_planes.plus_anual|floatformat:"-2"|intcomma }} MXN pago único{% else %}Consultar{% endif %}</strong>
                     </div>
                 </div>
 
@@ -182,33 +183,34 @@
             <div class="plus-hero-panel">
                 <h5>Incluye</h5>
                 <p>1 usuario operativo extra</p>
-                <p>30 unidades (propiedades)</p>
+                <p>Hasta 30 unidades (propiedades)</p>
+                <p>Unidades adicionales con cargo por unidad</p>
                 <hr>
                 <p>Soporte 24/5</p>
             </div>
         </div>
 
         <div class="plus-feature-grid">
-            <div class="plus-feature">30 unidades (propiedades)</div>
+            <div class="plus-feature">Hasta 30 unidades (propiedades)</div>
             <div class="plus-feature">Asistente virtual inteligente</div>
             <div class="plus-feature">Emisión mensual de cuotas automáticas</div>
             <div class="plus-feature">Generación de recibos de pago</div>
             <div class="plus-feature">Emisión de facturas por otros ingresos</div>
-            <div class="plus-feature">Registro de depósitos no identificados</div>
+            <div class="plus-feature">Registro y control de depósitos no identificados</div>
             <div class="plus-feature">Módulo de comunicación y votaciones</div>
             <div class="plus-feature">Avisos y notificaciones a condóminos</div>
             <div class="plus-feature">Control de saldos y traspasos bancarios</div>
             <div class="plus-feature">Control de propiedades y áreas comunes</div>
+            <div class="plus-feature">Control y reserva de amenidades</div>
             <div class="plus-feature">Control de cuotas, ingresos y gastos</div>
-            <div class="plus-feature">Control de depósitos no identificados</div>
             <div class="plus-feature">Control de solicitudes de gastos</div>
             <div class="plus-feature">Cartera vencida y envío de avisos de adeudos automáticos</div>
             <div class="plus-feature">Presupuestos de ingresos y gastos</div>
             <div class="plus-feature">Gráficos y estado de resultados</div>
-            <div class="plus-feature">Consulta REPSE proveedores</div>
-            <div class="plus-feature">Control de nómina (incidencias)</div>
+            <div class="plus-feature">Consulta REPSE de proveedores</div>
+            <div class="plus-feature">Control de incidencias de nómina (faltas, vacaciones, horas extra)</div>
             <div class="plus-feature">Control de caja chica (fondeos y gastos)</div>
-            <div class="plus-feature">APIs y catálogos Contables</div>
+            <div class="plus-feature">APIs y catálogos contables</div>
         </div>
 
         <div class="plus-actions">

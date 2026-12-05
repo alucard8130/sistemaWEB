@@ -798,6 +798,7 @@ def dashboard_inicio(request):
             "moneda_choices": CuentaBancaria.TIPO_MONEDA,
             "tipo_cuenta_choices": CuentaBancaria.TIPO_CUENTA,
             "STRIPE_PUBLIC_KEY": settings.STRIPE_PUBLIC_KEY,  # NUEVO
+            "precios_planes": _precios_planes(),
             'mostrar_tour_inicial': not perfil.ha_visto_tour_inicial if perfil else False,
         },
     )
@@ -1121,6 +1122,21 @@ def reenviar_credenciales_contador(request, perfil_id):
     return redirect("lista_contadores")
 
 ###############informacion version plus
+def _precios_planes():
+    """Precios de las tarjetas "Que es Plus / Premium", tomados de la
+    configuracion de membresia (sin IVA). El anual es 11 meses (1 de regalo).
+    Regresa None si todavia no hay configuracion capturada."""
+    config = ConfiguracionMembresia.obtener()
+    if not config or config.precio_plus is None or config.precio_premium is None:
+        return None
+    return {
+        "plus_mensual": config.precio_plus,
+        "plus_anual": config.precio_plus * 11,
+        "premium_mensual": config.precio_premium,
+        "premium_anual": config.precio_premium * 11,
+    }
+
+
 @login_required
 def info_plus(request):
     return render(
@@ -1128,6 +1144,7 @@ def info_plus(request):
         "planes/info_plus.html",
         {
             "stripe_public_key": settings.STRIPE_PUBLIC_KEY,
+            "precios_planes": _precios_planes(),
         },
     )
 
@@ -6273,7 +6290,10 @@ def solicitar_pago_transferencia(request):
                     "Ya tienes un comprobante en revisión. Te avisaremos en cuanto lo confirmemos; "
                     "no necesitas enviarlo de nuevo.",
                 )
-                return redirect("dashboard_inicio")
+                #return redirect("dashboard_inicio")
+                return redirect(
+        "solicitar_pago_transferencia_escuela" if es_escuela else "solicitar_pago_transferencia"
+    )
             pago_creado = PagoMembresiaTransferencia.objects.create(
                 perfil_usuario=perfil,
                 plan_solicitado=plan_solicitado,
@@ -6306,7 +6326,10 @@ def solicitar_pago_transferencia(request):
             request,
             "Tu comprobante fue enviado -- lo revisaremos y activaremos tu membresia en cuanto lo confirmemos.",
         )
-        return redirect("dashboard_inicio")
+        #return redirect("dashboard_inicio")
+        return redirect(
+    "solicitar_pago_transferencia_escuela" if es_escuela else "solicitar_pago_transferencia"
+)
  
     template = (
         "escuelas/solicitar_pago_transferencia_escuela.html"
