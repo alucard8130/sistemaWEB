@@ -7,6 +7,9 @@ from django.utils import timezone
 from .horarios import MAX_HORAS_JORNADA_ABIERTA, horario_esperado
 from .models import Empleado, Incidencia, RegistroAsistencia
 
+# Una empresa "usa el reloj" si alguno de sus empleados marcó entrada en estos días.
+DIAS_ACTIVIDAD_RELOJ = 30
+
 # Tipos de incidencia que justifican no haber checado entrada ese día.
 # OJO: 'dias festivos' y 'descanso' NO van aquí -- significan que el
 # empleado SÍ trabajó ese día (festivo/descanso trabajado), no que estuvo
@@ -19,7 +22,19 @@ DESCRIPCION_SALIDA_OLVIDADA = (
 )
 
 
-def detectar_y_registrar_faltas(fecha, empresa=None, ahora=None):
+def empresas_que_usan_reloj(ahora=None, dias=DIAS_ACTIVIDAD_RELOJ):
+    """IDs de empresas con al menos una entrada marcada en los últimos `dias` días.
+    Sirve para no generar faltas automáticas en empresas que no usan el reloj."""
+    ahora = ahora or timezone.localtime()
+    desde = ahora.date() - timedelta(days=dias)
+    return set(
+        RegistroAsistencia.objects.filter(
+            fecha__gte=desde, hora_entrada__isnull=False, empleado__empresa__isnull=False,
+        ).values_list('empleado__empresa_id', flat=True).distinct()
+    )
+
+
+def detectar_y_registrar_faltas(fecha, empresa=None, ahora=None, solo_empresas_con_reloj=False):
     """
     Para la fecha dada, revisa todos los empleados activos (de la empresa
     indicada, o todos si no se especifica) y crea una Incidencia tipo
@@ -32,6 +47,9 @@ def detectar_y_registrar_faltas(fecha, empresa=None, ahora=None):
     Solo se evalúa cuando su turno de ese día ya terminó; si el empleado no tiene
     horas configuradas, cuando el día ya pasó.
 
+    Con solo_empresas_con_reloj=True (lo usa el proceso automático) se omiten las
+    empresas sin marcas de asistencia en los últimos 30 días.
+
     Devuelve la lista de empleados a los que se les creó una falta nueva
     (no cuenta los que ya la tenían de antes, para evitar reportar
     duplicados en ejecuciones repetidas).
@@ -40,6 +58,8 @@ def detectar_y_registrar_faltas(fecha, empresa=None, ahora=None):
     empleados = Empleado.objects.filter(activo=True).select_related('turno')
     if empresa:
         empleados = empleados.filter(empresa=empresa)
+    if solo_empresas_con_reloj:
+        empleados = empleados.filter(empresa_id__in=empresas_que_usan_reloj(ahora))
 
     faltas_creadas = []
 

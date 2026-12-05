@@ -1,5 +1,6 @@
 """Revisión diaria de asistencia: faltas automáticas y salidas olvidadas.
 
+Solo revisa empresas que usan el reloj (alguna marca en los últimos 30 días).
 Pensado para correr una vez al día (cron de Render), de madrugada. Revisa hoy y
 los 2 días anteriores, para alcanzar también los turnos nocturnos que terminan
 al día siguiente. Es idempotente: se puede ejecutar varias veces sin duplicar nada.
@@ -31,7 +32,9 @@ class Command(BaseCommand):
 
         with transaction.atomic():
             for fecha in fechas:
-                for empleado in detectar_y_registrar_faltas(fecha, ahora=ahora):
+                for empleado in detectar_y_registrar_faltas(
+                    fecha, ahora=ahora, solo_empresas_con_reloj=True
+                ):
                     total_faltas += 1
                     self.stdout.write(f"FALTA   {fecha}  {empleado.nombre} ({empleado.empresa})")
             for registro in marcar_salidas_olvidadas(ahora=ahora):
