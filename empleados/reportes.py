@@ -14,6 +14,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 
 from empleados.views_asistencia import MINUTOS_CONSIDERADO_VIGENTE
+from escuelas.decoradores import empresa_activa
 
 from .models import Empleado, Incidencia, RegistroAsistencia, UbicacionEnVivo
 from .tareas_asistencia import detectar_y_registrar_faltas
@@ -121,7 +122,7 @@ def _resumen_asistencia(empresa, fecha_inicio, fecha_fin, departamento=None):
 @login_required
 @premium_requerido
 def reporte_asistencia(request):
-    empresa = request.user.perfilusuario.empresa
+    empresa = empresa_activa(request)
     fecha_inicio, fecha_fin = _rango_fechas_desde_request(request)
     departamento = request.GET.get('departamento') or None
  
@@ -162,7 +163,7 @@ def detectar_faltas_manual(request):
     periodo que ya se tenga filtrado en el reporte), disparada manualmente
     con un solo clic antes de exportar -- pensado para el cierre mensual
     que se manda a nómina."""
-    empresa = request.user.perfilusuario.empresa
+    empresa = empresa_activa(request)
     ayer = date.today() - timedelta(days=1)
  
     try:
@@ -200,7 +201,7 @@ def detectar_faltas_manual(request):
 @login_required
 @premium_requerido
 def exportar_reporte_asistencia(request):
-    empresa = request.user.perfilusuario.empresa
+    empresa = empresa_activa(request)
     fecha_inicio, fecha_fin = _rango_fechas_desde_request(request)
     departamento = request.GET.get('departamento') or None
  

@@ -14,6 +14,7 @@ from django.utils import timezone
 from core.gracia import es_escuela, limite_gracia
 
 from areas.models import AreaComun
+from escuelas.decoradores import empresa_activa
 from escuelas.models import CarteraVencida
 from facturacion.utils import debe_mostrar_recordatorio_facturacion
 from notificaciones_sistema.models import NotificacionLeida, NotificacionSistema
@@ -60,7 +61,9 @@ def _generar_alertas_automaticas(request):
             })
  
     
-    empresa = perfil.empresa
+    # Empresa con la que se trabaja ahora: para el superusuario, la elegida en el selector del
+    # menu (si no, veria las alertas de la empresa de su perfil aunque este en otra).
+    empresa = empresa_activa(request)
      # NUEVO -- de aqui en adelante, las alertas se ramifican segun el
     # segmento -- escuela tiene sus propios avisos (nada de GESAC le
     # aplica), y GESAC sigue exactamente igual que antes.
@@ -181,8 +184,7 @@ def notificaciones_sistema_context(request):
     # Vacio ('') = solo GESAC -- asi, todos los avisos ya existentes
     # (creados antes de que existiera escuela) quedan excluidos de
     # escuela automaticamente, sin tocarlos uno por uno.
-    perfil = getattr(request.user, 'perfilusuario', None)
-    empresa = perfil.empresa if perfil else None
+    empresa = empresa_activa(request)
 
     # NUEVO -- ya no se excluyen las leidas, se mandan TODAS las activas
     # (hasta 5), marcando cada una con .leida = True/False -- asi el
