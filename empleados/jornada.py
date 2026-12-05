@@ -155,6 +155,12 @@ def resumen_semana(empleado, lunes, registros=None, asignaciones=None):
         alertas.append(('aviso', f"Trabajó {total_trabajadas:g} h; la jornada legal {anio} es de {legal} h "
                                  f"({exceso_legal:g} h por arriba)."))
 
+    # Desglose de pago de las horas extra (art. 66 y 68): al doble hasta el tope, al triple lo que pasa
+    # (hasta HORAS_TRIPLES_MAX_SEMANA); lo que pase de ahi no tiene cobertura legal y ya genera alerta.
+    extras_dobles = round(min(total_extras, tope_extras), 2)
+    extras_triples = round(min(max(total_extras - tope_extras, 0), HORAS_TRIPLES_MAX_SEMANA), 2)
+    extras_sobrantes = round(max(total_extras - tope_extras - HORAS_TRIPLES_MAX_SEMANA, 0), 2)
+
     nivel = 'ok'
     if any(n == 'alerta' for n, _ in alertas):
         nivel = 'alerta'
@@ -165,5 +171,6 @@ def resumen_semana(empleado, lunes, registros=None, asignaciones=None):
         'empleado': empleado, 'lunes': lunes, 'domingo': domingo, 'dias': dias,
         'total_trabajadas': total_trabajadas, 'total_extras': total_extras,
         'jornada_legal': legal, 'tope_extras': tope_extras, 'exceso_legal': exceso_legal,
+        'extras_dobles': extras_dobles, 'extras_triples': extras_triples, 'extras_sobrantes': extras_sobrantes,
         'alertas': alertas, 'nivel': nivel,
     }

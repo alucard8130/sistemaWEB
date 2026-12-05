@@ -91,6 +91,8 @@
                         <th class="text-end">Jornada legal</th>
                         <th class="text-end">Sobre jornada</th>
                         <th class="text-end">Extras detectadas</th>
+                        <th class="text-end" title="Horas extra que se pagan al doble">Al doble</th>
+                        <th class="text-end" title="Horas que pasan del máximo semanal y se pagan al triple">Al triple</th>
                         <th>Estado</th>
                     </tr>
                 </thead>
@@ -105,6 +107,8 @@
                         <td class="text-end">{{ r.jornada_legal }}</td>
                         <td class="text-end {% if r.exceso_legal %}text-warning fw-semibold{% endif %}">{{ r.exceso_legal }}</td>
                         <td class="text-end">{{ r.total_extras }} <span class="text-muted small">/ {{ r.tope_extras }}</span></td>
+                        <td class="text-end">{{ r.extras_dobles }}</td>
+                        <td class="text-end {% if r.extras_triples %}text-danger fw-semibold{% endif %}">{{ r.extras_triples }}{% if r.extras_sobrantes %} <span class="badge bg-danger" title="Horas extra por encima del tope y de las horas al triple">+{{ r.extras_sobrantes }} sin cobertura</span>{% endif %}</td>
                         <td>
                             {% if r.nivel == 'alerta' %}<span class="badge bg-danger">Alerta</span>
                             {% elif r.nivel == 'aviso' %}<span class="badge bg-warning text-dark">Aviso</span>
@@ -112,7 +116,7 @@
                         </td>
                     </tr>
                 {% empty %}
-                    <tr><td colspan="6" class="text-center text-muted py-4">No hay empleados activos.</td></tr>
+                    <tr><td colspan="8" class="text-center text-muted py-4">No hay empleados activos.</td></tr>
                 {% endfor %}
                 </tbody>
             </table>
@@ -175,7 +179,7 @@
             </div>
             <p class="text-muted small mt-3 mb-0">
                 Total de la semana: <strong>{{ detalle.total_trabajadas }} h</strong> trabajadas · jornada legal {{ detalle.jornada_legal }} h ·
-                extras detectadas <strong>{{ detalle.total_extras }} h</strong> (máximo semanal {{ detalle.tope_extras }} h).
+                extras detectadas <strong>{{ detalle.total_extras }} h</strong> (máximo semanal {{ detalle.tope_extras }} h): <strong>{{ detalle.extras_dobles }} h</strong> al doble y <strong>{{ detalle.extras_triples }} h</strong> al triple.
             </p>
         </div>
     </div>
@@ -184,6 +188,7 @@
     <p class="text-muted small">
         Las horas salen de las marcas del reloj. "Extra" es el tiempo en el centro de trabajo por encima de las horas del turno de ese día.
         Los topes siguen la reforma laboral del DOF del 1 de mayo de 2026; confírmalos con tu contador o abogado antes de pagar o descontar.
+        Las columnas "Al doble" y "Al triple" son una guía para tu nómina; el sistema no calcula importes.
     </p>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>

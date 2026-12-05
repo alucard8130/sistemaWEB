@@ -109,12 +109,14 @@ def exportar_reporte_horas(request):
     ws = wb.active
     ws.title = 'Resumen semanal'
     encabezado = ['Empleado', 'Departamento', 'Semana del', 'Horas trabajadas', 'Jornada legal (h)',
-                  'Horas sobre jornada legal', 'Horas extra detectadas', 'Máx. extras semana', 'Estado', 'Avisos']
+                  'Horas sobre jornada legal', 'Horas extra detectadas', 'Máx. extras semana', 'Extras al doble', 'Extras al triple',
+                  'Extras sin cobertura legal', 'Estado', 'Avisos']
     ws.append(encabezado)
     for r in resumenes:
         ws.append([
             r['empleado'].nombre, r['empleado'].get_departamento_display(), lunes.strftime('%d/%m/%Y'),
             r['total_trabajadas'], r['jornada_legal'], r['exceso_legal'], r['total_extras'], r['tope_extras'],
+            r['extras_dobles'], r['extras_triples'], r['extras_sobrantes'],
             {'ok': 'Sin avisos', 'aviso': 'Aviso', 'alerta': 'Alerta'}[r['nivel']],
             ' | '.join(t for _, t in r['alertas']),
         ])
@@ -142,6 +144,8 @@ def exportar_reporte_horas(request):
         'Horas calculadas con las marcas del reloj checador (entrada, comida y salida).',
         'Horas extra = horas en el centro por encima de las horas del turno de ese día.',
         'Las jornadas sin salida no suman horas hasta que se corrijan.',
+        'Extras al doble = hasta el máximo semanal del año; al triple = las que pasan del máximo (hasta 4 h por semana, art. 68 LFT).',
+        'Las columnas de doble y triple son una guía para tu nómina: el sistema no calcula importes.',
         'Los topes son los de la reforma laboral publicada en el DOF el 1-may-2026; confírmalos con tu contador o abogado.',
     ):
         nota.append([linea])
