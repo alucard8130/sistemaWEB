@@ -127,19 +127,17 @@
                             </td>
                             <td class="small text-muted">{{ d.registrado_por.get_full_name|default:d.registrado_por.username }}</td>
                             <td class="text-center">
-                                {% if not user.perfilusuario.es_contador%}
                                 {% if d.estatus == "confirmado" %}
                                     <a href="{% url 'detalle_dispersion_nomina' d.id %}" class="btn-accion reporte-link" title="Ver detalle">
                                         <i class="bi bi-eye"></i>
                                     </a>
-                                {% else %}
+                                {% elif not user.perfilusuario.es_contador %}
                                     <a href="{% url 'revisar_dispersion_nomina' d.id %}" class="btn-accion reporte-link" title="Continuar revisión">
                                         <i class="bi bi-arrow-right-circle"></i>
                                     </a>
-                                {% endif %}
-                                <a href="{% url 'borrar_dispersion_nomina' d.id %}" class="btn-accion reporte-link" title="Eliminar dispersión">
-                                    <i class="bi bi-trash3"></i>
-                                </a>
+                                    <a href="{% url 'borrar_dispersion_nomina' d.id %}" class="btn-accion reporte-link" title="Eliminar borrador">
+                                        <i class="bi bi-trash3"></i>
+                                    </a>
                                 {% endif %}
                             </td>
                         </tr>

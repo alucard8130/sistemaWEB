@@ -107,6 +107,18 @@
             Asígnalos manualmente abajo y guarda, antes de poder confirmar.
         </div>
         {% endif %}
+    {% if con_error > 0 %}
+    <div class="alert alert-danger">
+        <i class="bi bi-x-octagon-fill me-1"></i>
+        Hay {{ con_error }} recibo(s) con error: <strong>no generan gasto</strong>. Corrige el archivo o el periodo y súbelos en una dispersión nueva.
+    </div>
+    {% endif %}
+    {% if duplicados > 0 %}
+    <div class="alert alert-secondary">
+        <i class="bi bi-files me-1"></i>
+        {{ duplicados }} recibo(s) ya se habían procesado en otra dispersión: no se volverán a cobrar ni a generar gasto.
+    </div>
+    {% endif %}
 
         <form method="post">
             {% csrf_token %}
@@ -184,6 +196,7 @@
                                         <span class="badge-duplicado" title="Ya se había procesado este folio fiscal antes"><i class="bi bi-files me-1"></i>Duplicado</span>
                                     {% elif recibo.estatus == "error" %}
                                         <span class="badge-error" title="{{ recibo.error_detalle }}"><i class="bi bi-x-circle me-1"></i>Error</span>
+                                        {% if recibo.error_detalle %}<div class="small text-danger mt-1" style="max-width:320px;">{{ recibo.error_detalle }}</div>{% endif %}
                                     {% endif %}
                                 </td>
                             </tr>
@@ -248,7 +261,7 @@
             var formConfirmar = document.getElementById('form-confirmar-dispersion');
             if (formConfirmar) {
                 formConfirmar.addEventListener('submit', function (e) {
-                    if (!confirm('¿Confirmar esta dispersión? Se generará un Gasto pagado por cada empleado listo, y ya no se podrá deshacer desde aquí.')) {
+                    if (!confirm('¿Confirmar esta dispersión? Se generará un gasto PENDIENTE DE PAGO por cada empleado listo (el pago lo registras después en Gastos), y ya no se podrá deshacer ni eliminar desde aquí.')) {
                         e.preventDefault();
                         return;
                     }

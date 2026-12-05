@@ -139,10 +139,13 @@
 
             if (avisoPdf && avisoPdfTexto) {
                 if (tipo === "vacaciones") {
-                    avisoPdfTexto.textContent = "Al guardar, se generará automáticamente la Solicitud de Vacaciones en PDF, lista para imprimir y firmar.";
+                    avisoPdfTexto.textContent = "Al guardar, se generará automáticamente la Solicitud de Vacaciones en PDF, lista para imprimir y firmar. Captura en 'Días' los días que se tomarán: se descuentan del saldo de la pantalla Vacaciones.";
                     avisoPdf.classList.remove("d-none");
                 } else if (tipo === "permiso") {
                     avisoPdfTexto.textContent = "Al guardar, se generará automáticamente la Solicitud de Permiso en PDF, lista para imprimir y firmar.";
+                    avisoPdf.classList.remove("d-none");
+                } else if (tipo === "extra") {
+                    avisoPdfTexto.textContent = "Indica en la descripción cuántas horas extra fueron y en qué horario. Si el reloj checador ya las detectó, puedes registrarlas con un clic desde Horas y Jornada.";
                     avisoPdf.classList.remove("d-none");
                 } else {
                     avisoPdf.classList.add("d-none");
