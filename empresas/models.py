@@ -37,6 +37,11 @@ class Empresa(models.Model):
     stripe_webhook_secret = models.CharField(max_length=255, blank=True, null=True)
     es_plus = models.BooleanField(default=False)  # True = versión plus
     es_premium = models.BooleanField(default=False)  # True = versión premium, False = Plus
+    modulo_nomina = models.BooleanField(
+        default=False,
+        help_text="Módulo de Nómina contratado por separado. Solo aplica a empresas de Campus (escuela); "
+                  "en condominios la nómina sigue ligada a la versión premium.",
+    )
     # --- Ubicación para validar asistencia por GPS ---
     lat_oficina = models.DecimalField(max_digits=30, decimal_places=20, null=True, blank=True,help_text="Latitud de la oficina/caseta donde se debe marcar asistencia")
     lng_oficina = models.DecimalField(max_digits=30, decimal_places=20, null=True, blank=True,help_text="Longitud de la oficina/caseta donde se debe marcar asistencia")
@@ -93,6 +98,14 @@ class Empresa(models.Model):
     )
 
     
+    @property
+    def tiene_nomina(self):
+        """Acceso al menú de Nómina: en Campus (escuela) se vende aparte y se activa con modulo_nomina;
+        en los demás segmentos sigue ligado a la versión premium."""
+        if self.segmento == 'escuela':
+            return bool(self.modulo_nomina)
+        return bool(self.es_premium)
+
     def __str__(self):
         return self.nombre
 

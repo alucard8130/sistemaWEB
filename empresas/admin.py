@@ -5,7 +5,8 @@ from .models import Empresa, CuentaBancaria
 
 @admin.register(Empresa)
 class EmpresaAdmin(admin.ModelAdmin):
-    list_display = ('nombre', 'rfc', 'regimen_fiscal', 'estado', 'segmento', 'es_premium', 'stripe_public_key', 'stripe_secret_key', 'stripe_webhook_secret')
+    list_display = ('nombre', 'rfc', 'regimen_fiscal', 'estado', 'segmento', 'es_premium', 'modulo_nomina', 'stripe_public_key', 'stripe_secret_key', 'stripe_webhook_secret')
+    list_filter = ('segmento', 'es_premium', 'modulo_nomina')
     search_fields = ('nombre', 'rfc')
 
 
