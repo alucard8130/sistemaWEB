@@ -1,6 +1,6 @@
 from django.urls import path
 
-from empleados import reportes, views_asistencia, views_horas, views_turnos
+from empleados import reportes, views_asistencia, views_horas, views_turnos, views_vacaciones
 
 from . import views
 
@@ -40,5 +40,7 @@ urlpatterns = [
     path('horas/exportar/', views_horas.exportar_reporte_horas, name='exportar_reporte_horas'),
     path('horas/bitacora/', views_horas.bitacora_correcciones, name='bitacora_correcciones'),
     path('horas/corregir/<int:empleado_id>/<str:fecha>/', views_horas.registro_corregir, name='registro_corregir'),
+    path('horas/extra/<int:empleado_id>/<str:fecha>/', views_horas.extra_registrar, name='extra_registrar'),
+    path('vacaciones/', views_vacaciones.vacaciones_saldos, name='vacaciones_saldos'),
 
 ]

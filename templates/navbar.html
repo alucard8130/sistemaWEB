@@ -69,6 +69,7 @@
                 <li><a class="dropdown-item reporte-link" href="{% url 'reporte_asistencia' %}"><i class="bi bi-person-check me-2"></i>Reporte de Asistencia</a></li>
                 <li><a class="dropdown-item reporte-link" href="{% url 'turno_lista' %}"><i class="bi bi-clock-history me-2"></i>Turnos y Descansos</a></li>
                 <li><a class="dropdown-item reporte-link" href="{% url 'reporte_horas' %}"><i class="bi bi-hourglass-split me-2"></i>Horas y Jornada</a></li>
+                <li><a class="dropdown-item reporte-link" href="{% url 'vacaciones_saldos' %}"><i class="bi bi-sun me-2"></i>Vacaciones</a></li>
                 <li><a class="dropdown-item reporte-link" href="{% url 'incidencias_lista' %}"><i class="bi bi-exclamation-diamond me-2"></i>Incidencias</a></li>
                 <li><a class="dropdown-item reporte-link" href="{% url 'lista_dispersiones_nomina' %}"><i class="bi bi-cash-stack me-2"></i>Dispersión de Nómina</a></li>
               </ul>
@@ -463,6 +464,7 @@
               <li><a class="dropdown-item reporte-link" href="{% url 'reporte_asistencia' %}"><i class="bi bi-file-text me-2"></i>Reporte Asistencia</a></li>
               <li><a class="dropdown-item reporte-link" href="{% url 'turno_lista' %}"><i class="bi bi-clock-history me-2"></i>Turnos y Descansos</a></li>
               <li><a class="dropdown-item reporte-link" href="{% url 'reporte_horas' %}"><i class="bi bi-hourglass-split me-2"></i>Horas y Jornada</a></li>
+              <li><a class="dropdown-item reporte-link" href="{% url 'vacaciones_saldos' %}"><i class="bi bi-sun me-2"></i>Vacaciones</a></li>
               {% else %}
                 <li><a class="dropdown-item disabled" href="#"><i class="bi bi-file-text me-2"></i>Reporte Asistencia (PREMIUM)</a></li>
               {% endif %}

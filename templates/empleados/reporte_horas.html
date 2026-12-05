@@ -156,6 +156,14 @@
                             <td class="text-end">{{ d.trabajadas|default_if_none:"—" }}</td>
                             <td class="text-end {% if d.extra %}fw-semibold text-danger{% endif %}">{{ d.extra|default_if_none:"—" }}</td>
                             <td class="text-end">
+                                {% if not solo_lectura and d.extra and not d.extra_registrada %}
+                                <form method="post" action="{% url 'extra_registrar' detalle.empleado.id d.fecha|date:'Y-m-d' %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-outline-success btn-sm" title="Crea la incidencia Hora Extra con estas horas">Registrar hora extra</button>
+                                </form>
+                                {% elif d.extra_registrada %}
+                                <span class="badge bg-success" title="Ya existe una incidencia Hora Extra ese día">extra registrada</span>
+                                {% endif %}
                                 {% if not solo_lectura and d.fecha <= hoy_limite %}
                                 <a class="btn btn-outline-primary btn-sm reporte-link" href="{% url 'registro_corregir' detalle.empleado.id d.fecha|date:'Y-m-d' %}">Corregir</a>
                                 {% endif %}

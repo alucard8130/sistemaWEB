@@ -14,13 +14,15 @@ class EmpleadoForm(forms.ModelForm):
 
     class Meta:
         model = Empleado
-        fields = ['empresa', 'nombre','rfc', 'puesto', 'departamento','telefono', 'email', 'activo','hora_entrada_esperada', 'hora_salida_esperada', 'tolerancia_minutos', 'turno', 'modo_horario', 'dias_laborales',]  # noqa: RUF012
+        fields = ['empresa', 'nombre','rfc', 'puesto', 'departamento','telefono', 'email', 'activo', 'fecha_ingreso', 'hora_entrada_esperada', 'hora_salida_esperada', 'tolerancia_minutos', 'turno', 'modo_horario', 'dias_laborales',]  # noqa: RUF012
 
         widgets = {  # noqa: RUF012
+                'fecha_ingreso': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}, format='%Y-%m-%d'),
                 'hora_entrada_esperada': forms.TimeInput(attrs={'type': 'time'}),
                 'hora_salida_esperada': forms.TimeInput(attrs={'type': 'time'}),
             }
         labels = {  # noqa: RUF012
+                'fecha_ingreso': 'Fecha de ingreso',
                 'hora_entrada_esperada': 'Hora de entrada esperada',
                 'hora_salida_esperada': 'Hora de salida esperada',
                 'tolerancia_minutos': 'Tolerancia de retardo (minutos)',
@@ -38,6 +40,7 @@ class EmpleadoForm(forms.ModelForm):
             self.fields['empresa'].widget = forms.HiddenInput()
 
         self.fields['empresa'].required = False
+        self.fields['fecha_ingreso'].required = False
 
         # Los campos de horario son opcionales -- un empleado puede no
         # tener horario fijo (ej. turnos variables) y el checador sigue

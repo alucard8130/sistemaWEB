@@ -72,6 +72,10 @@ class Empleado(models.Model):
     telefono = models.CharField(max_length=20, blank=True, null=True)
     email = models.EmailField(blank=True, null=True)
     activo = models.BooleanField(default=True)
+    fecha_ingreso = models.DateField(
+        null=True, blank=True,
+        help_text="Fecha en que ingresó a trabajar; se usa para calcular sus días de vacaciones por antigüedad."
+    )
     token_asistencia = models.UUIDField(
         default=uuid.uuid4, editable=False, unique=True,
         help_text="Identifica al empleado en el link de marcar asistencia (sin necesidad de login)."

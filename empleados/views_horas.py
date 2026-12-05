@@ -71,8 +71,13 @@ def reporte_horas(request):
             marcados = set(CorreccionAsistencia.objects.filter(
                 empleado=detalle['empleado'], fecha__gte=lunes, fecha__lte=lunes + dt.timedelta(days=6),
             ).values_list('fecha', flat=True))
+            con_extra = set(Incidencia.objects.filter(
+                empleado=detalle['empleado'], tipo='extra',
+                fecha__gte=lunes, fecha__lte=lunes + dt.timedelta(days=6),
+            ).values_list('fecha', flat=True))
             for d in detalle['dias']:
                 d['corregido'] = d['fecha'] in marcados
+                d['extra_registrada'] = d['fecha'] in con_extra
 
     return render(request, 'empleados/reporte_horas.html', {
         'resumenes': resumenes, 'detalle': detalle, 'lunes': lunes,
@@ -290,6 +295,53 @@ def registro_corregir(request, empleado_id, fecha):
     return render(request, 'empleados/registro_corregir.html', {
         'form': form, 'empleado': empleado, 'fecha': fecha_d, 'registro': registro, 'volver': volver,
     })
+
+
+@login_required
+def extra_registrar(request, empleado_id, fecha):
+    """Convierte las horas extra detectadas de un día en una incidencia 'Hora Extra'.
+    Quien pulsa el botón es quien las autoriza; las horas se recalculan aquí, no vienen del navegador."""
+    empresa = _empresa(request)
+    empleado = get_object_or_404(Empleado, id=empleado_id)
+    if not request.user.is_superuser and (not empresa or empleado.empresa_id != empresa.id):
+        return redirect('reporte_horas')
+    fecha_d = _fecha_iso(fecha)
+    if not fecha_d:
+        messages.error(request, "Fecha no válida.")
+        return redirect('reporte_horas')
+    volver = f"{redirect('reporte_horas').url}?semana={fecha}&empleado_id={empleado.id}"
+    if request.method != 'POST':
+        return redirect(volver)
+    if _es_contador(request):
+        messages.error(request, "Tu perfil es de solo lectura: no puedes registrar horas extra.")
+        return redirect(volver)
+    ok, error = validar_periodo_abierto(None, fecha_d, user=request.user)
+    if not ok:
+        messages.error(request, error)
+        return redirect(volver)
+
+    resumen = resumen_semana(empleado, lunes_de(fecha_d))
+    dia = next((d for d in resumen['dias'] if d['fecha'] == fecha_d), None)
+    if not dia or not dia['extra']:
+        messages.error(request, "Ese día no tiene horas extra detectadas.")
+        return redirect(volver)
+    if Incidencia.objects.filter(empleado=empleado, tipo='extra', fecha=fecha_d).exists():
+        messages.info(request, "Ese día ya tiene una incidencia de hora extra registrada.")
+        return redirect(volver)
+
+    registro = dia['registro']
+    local = lambda v: timezone.localtime(v).strftime('%H:%M')  # noqa: E731
+    Incidencia.objects.create(
+        empleado=empleado, tipo='extra', fecha=fecha_d, dias=1,
+        descripcion=(
+            f"Horas extra detectadas por el reloj checador: {dia['extra']:g} h "
+            f"(entrada {local(registro.hora_entrada)}, salida {local(registro.hora_salida)}; "
+            f"turno programado de {dia['programadas']:g} h). "
+            f"Autorizadas por {request.user.get_username()} el {timezone.localdate():%d/%m/%Y}."
+        ),
+    )
+    messages.success(request, f"Se registró la hora extra de {dia['extra']:g} h del {fecha_d:%d/%m/%Y}.")
+    return redirect(volver)
 
 
 @login_required
