@@ -2,8 +2,11 @@
 
 Todos los topes legales viven AQUI, en un solo lugar, para ajustarlos si la ley o
 su interpretación cambia. Reforma laboral (DOF 1-may-2026): la jornada semanal baja
-de 48 a 46 h en 2027, 44 en 2028, 42 en 2029 y 40 en 2030. Verifica siempre con tu
-abogado o contador antes de pagar o descontar con base en estos números: el sistema
+de 48 a 46 h en 2027, 44 en 2028, 42 en 2029 y 40 en 2030 (transitorio segundo). Horas
+extra al doble (art. 66): tope semanal de 9 h en 2026 y 2027, 10 en 2028, 11 en 2029 y
+12 en 2030 (transitorio cuarto), hasta 4 h al día y en máximo 4 días de la semana; las que
+excedan el tope se pagan al triple (art. 68) y hasta 4 h por semana. Verifica siempre con
+tu abogado o contador antes de pagar o descontar con base en estos números: el sistema
 AVISA, no decide por ti.
 """
 import datetime as dt
@@ -17,7 +20,9 @@ JORNADA_SEMANAL_LEGAL = {2026: 48, 2027: 46, 2028: 44, 2029: 42}
 JORNADA_SEMANAL_FINAL = 40
 
 TOPE_JORNADA_DIARIA_TOTAL = 12   # horas máximas en un día, contando extras
-TOPE_EXTRAS_DIARIAS = 3          # horas extra máximas por día
+TOPE_EXTRAS_DIARIAS = 4          # horas extra máximas por día (art. 66 reformado; antes 3)
+MAX_DIAS_CON_EXTRAS = 4          # días de la semana en que se pueden hacer horas extra (antes 3)
+HORAS_TRIPLES_MAX_SEMANA = 4     # horas que pasan del tope semanal y se pagan al triple (art. 68)
 MINIMO_EXTRA_MINUTOS = 15        # menos que esto no se cuenta como extra (ruido de marcado)
 UMBRAL_AVISO = 0.8               # a partir del 80% de un tope se muestra aviso amarillo
 DESCONTAR_COMIDA_DEL_TOTAL = True  # resta el tiempo de comida marcado de las horas trabajadas
@@ -29,9 +34,15 @@ def jornada_semanal_legal(anio):
     return JORNADA_SEMANAL_LEGAL.get(anio, 48)
 
 
+# Tope semanal de horas extra al doble por año (transitorio cuarto del decreto). Desde 2030, 12.
+TOPE_EXTRAS_SEMANALES = {2026: 9, 2027: 9, 2028: 10, 2029: 11}
+TOPE_EXTRAS_SEMANALES_FINAL = 12
+
+
 def tope_extras_semanales(anio):
-    """9 h por semana hasta 2026; 12 h a partir de 2027 (reforma)."""
-    return 12 if anio >= 2027 else 9
+    if anio >= 2030:
+        return TOPE_EXTRAS_SEMANALES_FINAL
+    return TOPE_EXTRAS_SEMANALES.get(anio, 9)
 
 
 def lunes_de(fecha):
@@ -129,8 +140,15 @@ def resumen_semana(empleado, lunes, registros=None, asignaciones=None):
     total_extras = round(total_extras, 2)
     exceso_legal = round(max(total_trabajadas - legal, 0), 2)
 
-    if total_extras > tope_extras:
-        alertas.append(('alerta', f"Semana con {total_extras:g} h extra: rebasa el máximo semanal de {tope_extras} h."))
+    dias_con_extra = sum(1 for d in dias if d['extra'])
+    if dias_con_extra > MAX_DIAS_CON_EXTRAS:
+        alertas.append(('alerta', f"Horas extra en {dias_con_extra} días de la semana: el máximo es {MAX_DIAS_CON_EXTRAS} días."))
+    if total_extras > tope_extras + HORAS_TRIPLES_MAX_SEMANA:
+        alertas.append(('alerta', f"Semana con {total_extras:g} h extra: rebasa el máximo semanal de {tope_extras} h "
+                                  f"y aun contando {HORAS_TRIPLES_MAX_SEMANA} h al triple."))
+    elif total_extras > tope_extras:
+        alertas.append(('alerta', f"Semana con {total_extras:g} h extra: rebasa el máximo semanal de {tope_extras} h; "
+                                  f"las {total_extras - tope_extras:g} h que pasan se pagan al triple (art. 68, hasta {HORAS_TRIPLES_MAX_SEMANA} h)."))
     elif total_extras >= tope_extras * UMBRAL_AVISO:
         alertas.append(('aviso', f"Semana con {total_extras:g} h extra: cerca del máximo semanal de {tope_extras} h."))
     if exceso_legal > 0:

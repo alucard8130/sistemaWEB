@@ -1,7 +1,7 @@
 
 import csv
 import io
-from datetime import date
+from datetime import date, timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -29,6 +29,7 @@ from empresas.models import Empresa
 
 from .forms import EmpleadoForm, IncidenciaForm, SolicitudPrestamoForm
 from .models import Empleado, Incidencia, SolicitudPrestamo
+from .vacaciones import saldo_vacaciones
 
 
 @login_required
@@ -151,6 +152,28 @@ def empleado_lista(request):
 
 
 
+def _avisar_saldo_vacaciones(request, incidencia):
+    """Después de guardar unas vacaciones, avisa (sin bloquear) si el empleado no tiene derecho
+    o se pasa de su saldo del periodo al que pertenece la fecha capturada. Solo con el módulo de nómina."""
+    if incidencia.tipo != 'vacaciones':
+        return
+    empleado = incidencia.empleado
+    if not (empleado.empresa and empleado.empresa.tiene_nomina):
+        return
+    s = saldo_vacaciones(empleado, incidencia.fecha)
+    if s['estado'] == 'sin_fecha':
+        messages.warning(request, f"Vacaciones guardadas, pero no se pudieron comparar con el saldo de {empleado.nombre}: "
+                                  "falta su fecha de ingreso en su ficha.")
+    elif s['estado'] == 'sin_derecho':
+        messages.warning(request, f"Vacaciones guardadas, pero {empleado.nombre} aún no cumple 1 año de servicio "
+                                  f"(lo cumple el {s['proximo']:%d/%m/%Y}), así que todavía no le corresponden.")
+    elif s['saldo'] < 0:
+        fin = s['periodo_fin'] - timedelta(days=1)
+        messages.warning(request, f"Vacaciones guardadas, pero {empleado.nombre} se pasa de su saldo: le corresponden "
+                                  f"{s['derecho']} días del {s['periodo_inicio']:%d/%m/%Y} al {fin:%d/%m/%Y} y con esta captura "
+                                  f"lleva {s['tomados']} ({-s['saldo']} de más). Confirma que sea un adelanto autorizado.")
+
+
 @login_required
 def incidencia_crear(request):
  
@@ -163,6 +186,7 @@ def incidencia_crear(request):
         form.fields['empleado'].queryset = empleados_qs
         if form.is_valid():
             incidencia = form.save()
+            _avisar_saldo_vacaciones(request, incidencia)
             # NUEVO -- ya NO redirige directo al PDF (eso congelaba la
             # pantalla, porque el navegador dispara una descarga y no hay
             # HTML que renderizar). Ahora redirige a la lista normal, y le
@@ -287,7 +311,8 @@ def incidencia_editar(request, pk):
         form = IncidenciaForm(request.POST, instance=incidencia)
         form.fields['empleado'].queryset = empleados_qs
         if form.is_valid():
-            form.save()
+            incidencia = form.save()
+            _avisar_saldo_vacaciones(request, incidencia)
             return redirect('incidencias_lista')
         
     else:
