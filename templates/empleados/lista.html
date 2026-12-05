@@ -61,21 +61,6 @@
             <a href="{% url 'empleado_crear' %}" class="btn btn-crear reporte-link">
                 <i class="bi bi-plus-circle me-1"></i> Registrar empleado
             </a>
-            <a href="{% url 'solicitud_prestamo_crear' %}" class="btn btn-success reporte-link" title="Nueva solicitud de préstamo">
-                <i class="bi bi-cash-coin"></i> Nueva solicitud de préstamo
-            </a>
-            <a href="{% url 'solicitudes_prestamo_lista' %}" class="btn btn-outline-secondary reporte-link" title="Lista de solicitudes de préstamo">
-                <i class="bi bi-list-ul"></i> Lista de solicitudes
-            </a>
-            {% if empresa_actual.es_premium or request.user.is_superuser %}
-            <a href="{% url 'turno_lista' %}" class="btn btn-outline-primary reporte-link" title="Turnos, descansos y calendario">
-                <i class="bi bi-clock-history"></i> Turnos y descansos
-            </a>
-            {% else %}
-            <a href="#" class="btn btn-outline-secondary disabled" aria-disabled="true" title="Disponible en la versión PREMIUM">
-                <i class="bi bi-clock-history"></i> Turnos y descansos (PREMIUM)
-            </a>
-            {% endif %}
         </div>
         <!-- Employee table -->
         <div class="table-responsive rounded-3 border" style='font-size:0.9rem;'> 

@@ -102,15 +102,12 @@
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-3" style="position:relative;z-index:1;">
                 <div>
                     <div class="in-titulo"><i class="bi bi-calendar2-week-fill me-2"></i>Incidencias de Nómina</div>
-                    <div class="in-subtitulo">Vacaciones, permisos, faltas, préstamos, y demás movimientos del historial del empleado</div>
+                    <div class="in-subtitulo">Vacaciones, permisos, faltas y demás movimientos del historial del empleado</div>
                 </div>
                 {% if not user.perfilusuario.es_contador %}
                 <div class="d-flex gap-2 flex-wrap">
                     <a href="{% url 'incidencia_crear' %}" class="btn btn-crear-in reporte-link">
                         <i class="bi bi-plus-circle-fill me-1"></i> Nueva incidencia
-                    </a>
-                    <a href="{% url 'solicitud_prestamo_crear' %}" class="btn btn-crear-prestamo reporte-link">
-                        <i class="bi bi-cash-coin me-1"></i> Nueva Solicitud de Préstamo
                     </a>
                 </div>
                 {% endif %}

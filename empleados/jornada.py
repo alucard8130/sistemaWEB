@@ -107,6 +107,8 @@ def resumen_semana(empleado, lunes, registros=None, asignaciones=None):
         if sin_salida:
             motivo = "salida olvidada" if registro.salida_olvidada else "sin salida"
             dia_alertas.append(('aviso', f"Entrada sin salida ({motivo}); no suma horas hasta corregirla."))
+        if registro and registro.hora_salida and registro.hora_inicio_comida and not registro.hora_fin_comida:
+            dia_alertas.append(('aviso', "Salió sin registrar el regreso de comer; la comida no se descontó. Corrígela si procede."))
         if descanso_trabajado:
             dia_alertas.append(('info', "Trabajó en día de descanso o festivo: revisa si procede pago especial."))
 

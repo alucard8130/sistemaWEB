@@ -298,6 +298,7 @@
                     {% if puede_marcar_fin_comida %}
                         <div class="mensaje-comida">🍽️ Estás en tu horario de comida</div>
                         <button class="boton-marcar comida" id="btnFinComida" onclick="marcar('fin_comida')">Registrar regreso de comer</button>
+                        <button class="boton-secundario" id="btnSalida" onclick="if (confirm('¿Marcar tu salida sin registrar el regreso de comer? Esa comida no se descontará de tus horas.')) marcar('salida')">Marcar salida sin regresar de comer</button>
                     {% elif puede_marcar_salida %}
                         <button class="boton-marcar salida" id="btnSalida" onclick="marcar('salida')">Marcar salida</button>
                         {% if puede_marcar_inicio_comida %}

@@ -222,6 +222,10 @@
             function mostrarOverlay() {
                 if (overlay) overlay.style.display = 'flex';
             }
+            // Al guardar una solicitud nueva se abre su PDF en otra pestaña
+            {% if request.GET.imprimir == "prestamo" and request.GET.solicitud_id %}
+                window.open("{% url 'solicitud_prestamo_pdf' request.GET.solicitud_id %}", "_blank");
+            {% endif %}
             var formFiltros = document.querySelector('form[method="get"]');
             if (formFiltros) {
                 formFiltros.addEventListener('submit', mostrarOverlay);

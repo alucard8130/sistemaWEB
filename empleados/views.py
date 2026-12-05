@@ -10,6 +10,7 @@ from django.db.models import Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import letter
@@ -562,11 +563,9 @@ def solicitud_prestamo_crear(request):
         form.fields['empleado'].queryset = empleados_qs
         if form.is_valid():
             solicitud = form.save()
-            # NUEVO -- ya NO redirige directo al PDF (congelaba la
-            # pantalla). Redirige a la lista de Incidencias, con un
-            # parametro para que el PDF se abra solo en una pestana
-            # nueva via JavaScript -- la pantalla si se refresca.
-            url = reverse('incidencias_lista') + f'?imprimir=prestamo&incidencia_id={solicitud.id}'
+            # No redirige directo al PDF (congelaba la pantalla): vuelve a la
+            # lista de préstamos y el PDF se abre en una pestaña nueva.
+            url = reverse('solicitudes_prestamo_lista') + f'?imprimir=prestamo&solicitud_id={solicitud.id}'
             return redirect(url)
     else:
         form = SolicitudPrestamoForm()
@@ -642,5 +641,9 @@ def solicitud_prestamo_cambiar_estatus(request, solicitud_id):
             messages.error(request, "Estatus no válido.")
  
     next_url = request.GET.get('next')
+    if not next_url or not url_has_allowed_host_and_scheme(
+        next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        next_url = None
     return redirect(next_url or 'solicitudes_prestamo_lista')
 
