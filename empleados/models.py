@@ -287,3 +287,32 @@ class SolicitudPrestamo(models.Model):
 
     def __str__(self):
         return f"{self.empleado.nombre} — Préstamo ${self.monto} ({self.numero_parcialidades} parcialidad(es))"    
+
+class CorreccionAsistencia(models.Model):
+    """Bitácora de correcciones manuales a la asistencia. Nunca se edita ni se borra
+    desde la pantalla: cada cambio a una hora queda con quién, cuándo y por qué."""
+
+    CAMPO_CHOICES = [  # noqa: RUF012
+        ('alta', 'Registro creado manualmente'),
+        ('hora_entrada', 'Entrada'),
+        ('hora_inicio_comida', 'Inicio de comida'),
+        ('hora_fin_comida', 'Fin de comida'),
+        ('hora_salida', 'Salida'),
+    ]
+
+    empleado = models.ForeignKey(Empleado, on_delete=models.CASCADE, related_name='correcciones_asistencia')
+    fecha = models.DateField(help_text="Fecha del registro de asistencia corregido")
+    campo = models.CharField(max_length=20, choices=CAMPO_CHOICES)
+    valor_anterior = models.CharField(max_length=40, blank=True, default='')
+    valor_nuevo = models.CharField(max_length=40, blank=True, default='')
+    motivo = models.TextField()
+    corregido_por = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+    fecha_correccion = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-fecha_correccion', '-id']  # noqa: RUF012
+        verbose_name = 'Corrección de asistencia'
+        verbose_name_plural = 'Correcciones de asistencia'
+
+    def __str__(self):
+        return f"{self.empleado.nombre} {self.fecha} — {self.get_campo_display()}"

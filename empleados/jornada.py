@@ -1,0 +1,149 @@
+"""Horas trabajadas, jornada legal y horas extra por semana.
+
+Todos los topes legales viven AQUI, en un solo lugar, para ajustarlos si la ley o
+su interpretación cambia. Reforma laboral (DOF 1-may-2026): la jornada semanal baja
+de 48 a 46 h en 2027, 44 en 2028, 42 en 2029 y 40 en 2030. Verifica siempre con tu
+abogado o contador antes de pagar o descontar con base en estos números: el sistema
+AVISA, no decide por ti.
+"""
+import datetime as dt
+from decimal import Decimal
+
+from .horarios import horario_esperado
+from .models import AsignacionTurno, RegistroAsistencia
+
+# Jornada semanal máxima legal por año (horas). Desde 2030, 40.
+JORNADA_SEMANAL_LEGAL = {2026: 48, 2027: 46, 2028: 44, 2029: 42}
+JORNADA_SEMANAL_FINAL = 40
+
+TOPE_JORNADA_DIARIA_TOTAL = 12   # horas máximas en un día, contando extras
+TOPE_EXTRAS_DIARIAS = 3          # horas extra máximas por día
+MINIMO_EXTRA_MINUTOS = 15        # menos que esto no se cuenta como extra (ruido de marcado)
+UMBRAL_AVISO = 0.8               # a partir del 80% de un tope se muestra aviso amarillo
+DESCONTAR_COMIDA_DEL_TOTAL = True  # resta el tiempo de comida marcado de las horas trabajadas
+
+
+def jornada_semanal_legal(anio):
+    if anio >= 2030:
+        return JORNADA_SEMANAL_FINAL
+    return JORNADA_SEMANAL_LEGAL.get(anio, 48)
+
+
+def tope_extras_semanales(anio):
+    """9 h por semana hasta 2026; 12 h a partir de 2027 (reforma)."""
+    return 12 if anio >= 2027 else 9
+
+
+def lunes_de(fecha):
+    return fecha - dt.timedelta(days=fecha.weekday())
+
+
+def _horas(delta):
+    return round(delta.total_seconds() / 3600, 2)
+
+
+def horas_del_registro(registro):
+    """(presencia_horas, trabajadas_horas) o (None, None) si no hay entrada y salida válidas.
+    presencia = entrada a salida. trabajadas = presencia menos la comida marcada."""
+    if not registro or not registro.hora_entrada or not registro.hora_salida:
+        return None, None
+    if registro.hora_salida <= registro.hora_entrada:
+        return None, None
+    presencia = registro.hora_salida - registro.hora_entrada
+    trabajadas = presencia
+    if DESCONTAR_COMIDA_DEL_TOTAL and registro.hora_inicio_comida and registro.hora_fin_comida \
+            and registro.hora_fin_comida > registro.hora_inicio_comida:
+        trabajadas = presencia - (registro.hora_fin_comida - registro.hora_inicio_comida)
+    return _horas(presencia), max(_horas(trabajadas), 0)
+
+
+def resumen_semana(empleado, lunes, registros=None, asignaciones=None):
+    """Resumen de la semana lunes-domingo de un empleado.
+
+    registros: dict {fecha: RegistroAsistencia} ya cargado (opcional).
+    asignaciones: dict {fecha: AsignacionTurno} ya cargado (opcional)."""
+    domingo = lunes + dt.timedelta(days=6)
+    if registros is None:
+        registros = {r.fecha: r for r in RegistroAsistencia.objects.filter(
+            empleado=empleado, fecha__gte=lunes, fecha__lte=domingo)}
+    if asignaciones is None:
+        asignaciones = {a.fecha: a for a in AsignacionTurno.objects.filter(
+            empleado=empleado, fecha__gte=lunes, fecha__lte=domingo).select_related('turno')}
+
+    anio = domingo.year  # la semana se evalúa con el año en que termina
+    legal = jornada_semanal_legal(anio)
+    tope_extras = tope_extras_semanales(anio)
+
+    dias = []
+    total_trabajadas = 0.0
+    total_extras = 0.0
+    alertas = []  # (nivel, texto)  nivel: 'alerta' | 'aviso' | 'info'
+
+    for n in range(7):
+        fecha = lunes + dt.timedelta(days=n)
+        registro = registros.get(fecha)
+        horario = horario_esperado(empleado, fecha, asignaciones)
+        presencia, trabajadas = horas_del_registro(registro)
+
+        programadas = None
+        if horario and horario.get('entrada') and horario.get('salida'):
+            programadas = _horas(horario['salida'] - horario['entrada'])
+
+        extra = None
+        descanso_trabajado = False
+        if presencia is not None:
+            if horario is None:
+                descanso_trabajado = True
+            elif programadas is not None:
+                exceso = presencia - programadas
+                extra = round(exceso, 2) if exceso * 60 >= MINIMO_EXTRA_MINUTOS else 0.0
+        sin_salida = bool(registro and registro.hora_entrada and not registro.hora_salida)
+
+        dia_alertas = []
+        if presencia is not None and presencia > TOPE_JORNADA_DIARIA_TOTAL:
+            dia_alertas.append(('alerta', f"Jornada de {presencia:g} h: rebasa el máximo de {TOPE_JORNADA_DIARIA_TOTAL} h."))
+        if extra and extra > TOPE_EXTRAS_DIARIAS:
+            dia_alertas.append(('alerta', f"{extra:g} h extra en el día: rebasa el máximo de {TOPE_EXTRAS_DIARIAS} h."))
+        if sin_salida:
+            motivo = "salida olvidada" if registro.salida_olvidada else "sin salida"
+            dia_alertas.append(('aviso', f"Entrada sin salida ({motivo}); no suma horas hasta corregirla."))
+        if descanso_trabajado:
+            dia_alertas.append(('info', "Trabajó en día de descanso o festivo: revisa si procede pago especial."))
+
+        if trabajadas:
+            total_trabajadas += trabajadas
+        if extra:
+            total_extras += extra
+        alertas.extend((nivel, f"{fecha:%d/%m}: {texto}") for nivel, texto in dia_alertas)
+        dias.append({
+            'fecha': fecha, 'registro': registro, 'programadas': programadas,
+            'presencia': presencia, 'trabajadas': trabajadas, 'extra': extra,
+            'descanso_trabajado': descanso_trabajado, 'sin_salida': sin_salida,
+            'descanso': horario is None and registro is None,
+            'alertas': dia_alertas,
+        })
+
+    total_trabajadas = round(total_trabajadas, 2)
+    total_extras = round(total_extras, 2)
+    exceso_legal = round(max(total_trabajadas - legal, 0), 2)
+
+    if total_extras > tope_extras:
+        alertas.append(('alerta', f"Semana con {total_extras:g} h extra: rebasa el máximo semanal de {tope_extras} h."))
+    elif total_extras >= tope_extras * UMBRAL_AVISO:
+        alertas.append(('aviso', f"Semana con {total_extras:g} h extra: cerca del máximo semanal de {tope_extras} h."))
+    if exceso_legal > 0:
+        alertas.append(('aviso', f"Trabajó {total_trabajadas:g} h; la jornada legal {anio} es de {legal} h "
+                                 f"({exceso_legal:g} h por arriba)."))
+
+    nivel = 'ok'
+    if any(n == 'alerta' for n, _ in alertas):
+        nivel = 'alerta'
+    elif any(n == 'aviso' for n, _ in alertas):
+        nivel = 'aviso'
+
+    return {
+        'empleado': empleado, 'lunes': lunes, 'domingo': domingo, 'dias': dias,
+        'total_trabajadas': total_trabajadas, 'total_extras': total_extras,
+        'jornada_legal': legal, 'tope_extras': tope_extras, 'exceso_legal': exceso_legal,
+        'alertas': alertas, 'nivel': nivel,
+    }

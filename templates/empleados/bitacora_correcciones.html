@@ -1,0 +1,62 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bitácora de correcciones · GESAC</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+<style>body { background: #f4f5f8; } .card-reporte { border: none; border-radius: 14px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }</style>
+</head>
+<body>
+    {% include 'loading_overlay.html' %}
+<div class="container py-4">
+    <a href="{% url 'reporte_horas' %}" class="text-decoration-none text-muted small reporte-link"><i class="bi bi-arrow-left"></i> Volver a Horas y Jornada</a>
+    <h3 class="mt-3 mb-1"><i class="bi bi-journal-text text-primary"></i> Bitácora de correcciones</h3>
+    <p class="text-muted">Todo cambio manual a las horas de asistencia. Esta lista es solo de consulta.</p>
+
+    <div class="card card-reporte mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-3"><label class="form-label small text-muted">Corregido desde</label>
+                    <input type="date" name="fecha_inicio" class="form-control" value="{{ inicio|date:'Y-m-d' }}"></div>
+                <div class="col-md-3"><label class="form-label small text-muted">Hasta</label>
+                    <input type="date" name="fecha_fin" class="form-control" value="{{ fin|date:'Y-m-d' }}"></div>
+                <div class="col-md-4"><label class="form-label small text-muted">Empleado</label>
+                    <select name="empleado_id" class="form-select"><option value="">Todos</option>
+                    {% for e in empleados %}<option value="{{ e.id }}" {% if e.id == empleado_id %}selected{% endif %}>{{ e.nombre }}</option>{% endfor %}
+                    </select></div>
+                <div class="col-md-2"><button class="btn btn-primary w-100" type="submit">Filtrar</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card card-reporte">
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light"><tr>
+                    <th>Cuándo</th><th>Quién corrigió</th><th>Empleado</th><th>Día</th><th>Qué</th><th>Antes</th><th>Después</th><th>Motivo</th>
+                </tr></thead>
+                <tbody>
+                {% for c in correcciones %}
+                    <tr>
+                        <td>{{ c.fecha_correccion|date:"d/m/Y H:i" }}</td>
+                        <td>{{ c.corregido_por.get_username|default:"—" }}</td>
+                        <td>{{ c.empleado.nombre }}</td>
+                        <td>{{ c.fecha|date:"d/m/Y" }}</td>
+                        <td>{{ c.get_campo_display }}</td>
+                        <td>{{ c.valor_anterior|default:"—" }}</td>
+                        <td>{{ c.valor_nuevo|default:"—" }}</td>
+                        <td class="small">{{ c.motivo }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="8" class="text-center text-muted py-4">No hay correcciones en este periodo.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>
