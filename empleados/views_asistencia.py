@@ -90,18 +90,8 @@ def _registrar_retardo_si_aplica(empleado, ahora, fecha):
         )
 
 
-@require_POST
-def api_marcar_entrada(request, token):
-    empleado = get_object_or_404(Empleado, token_asistencia=token, activo=True)
-
-    try:
-        data = _json_dict(request)
-    except ValueError:
-        return JsonResponse({'error': 'Solicitud inválida.'}, status=400)
-
-    lat = _coordenada(data.get('lat'), 90)
-    lng = _coordenada(data.get('lng'), 180)
-
+def _marcar_entrada(empleado, lat, lng, kiosco=None):
+    """Registra la marca (la usan el link personal y el kiosco). Devuelve un JsonResponse."""
     ahora = timezone.localtime()
     fecha = fecha_de_jornada(empleado, ahora)
 
@@ -132,6 +122,8 @@ def api_marcar_entrada(request, token):
         # coordenadas: se registra igual, sin poder validar el rango.
         registro.dentro_de_rango_entrada = None
 
+    if kiosco is not None:
+        registro.kiosco = kiosco
     registro.save()
 
     _registrar_retardo_si_aplica(empleado, ahora, fecha)
@@ -144,7 +136,7 @@ def api_marcar_entrada(request, token):
 
 
 @require_POST
-def api_marcar_salida(request, token):
+def api_marcar_entrada(request, token):
     empleado = get_object_or_404(Empleado, token_asistencia=token, activo=True)
 
     try:
@@ -154,7 +146,11 @@ def api_marcar_salida(request, token):
 
     lat = _coordenada(data.get('lat'), 90)
     lng = _coordenada(data.get('lng'), 180)
+    return _marcar_entrada(empleado, lat, lng)
 
+
+def _marcar_salida(empleado, lat, lng, kiosco=None):
+    """Registra la marca (la usan el link personal y el kiosco). Devuelve un JsonResponse."""
     hoy = timezone.localdate()
     ahora = timezone.localtime()
 
@@ -176,6 +172,8 @@ def api_marcar_salida(request, token):
     else:
         registro.dentro_de_rango_salida = None
 
+    if kiosco is not None:
+        registro.kiosco = kiosco
     registro.save()
 
     mensaje = "✅ Salida registrada correctamente."
@@ -188,7 +186,7 @@ def api_marcar_salida(request, token):
 
 
 @require_POST
-def api_marcar_inicio_comida(request, token):
+def api_marcar_salida(request, token):
     empleado = get_object_or_404(Empleado, token_asistencia=token, activo=True)
 
     try:
@@ -198,6 +196,11 @@ def api_marcar_inicio_comida(request, token):
 
     lat = _coordenada(data.get('lat'), 90)
     lng = _coordenada(data.get('lng'), 180)
+    return _marcar_salida(empleado, lat, lng)
+
+
+def _marcar_inicio_comida(empleado, lat, lng, kiosco=None):
+    """Registra la marca (la usan el link personal y el kiosco). Devuelve un JsonResponse."""
     hoy = timezone.localdate()
     ahora = timezone.localtime()
 
@@ -221,12 +224,14 @@ def api_marcar_inicio_comida(request, token):
     else:
         registro.dentro_de_rango_inicio_comida = None
 
+    if kiosco is not None:
+        registro.kiosco = kiosco
     registro.save()
     return JsonResponse({'ok': True, 'mensaje': "🍽️ Salida a comer registrada.", 'hora': ahora.strftime('%H:%M')})
 
 
 @require_POST
-def api_marcar_fin_comida(request, token):
+def api_marcar_inicio_comida(request, token):
     empleado = get_object_or_404(Empleado, token_asistencia=token, activo=True)
 
     try:
@@ -236,6 +241,11 @@ def api_marcar_fin_comida(request, token):
 
     lat = _coordenada(data.get('lat'), 90)
     lng = _coordenada(data.get('lng'), 180)
+    return _marcar_inicio_comida(empleado, lat, lng)
+
+
+def _marcar_fin_comida(empleado, lat, lng, kiosco=None):
+    """Registra la marca (la usan el link personal y el kiosco). Devuelve un JsonResponse."""
     hoy = timezone.localdate()
     ahora = timezone.localtime()
 
@@ -257,8 +267,24 @@ def api_marcar_fin_comida(request, token):
     else:
         registro.dentro_de_rango_fin_comida = None
 
+    if kiosco is not None:
+        registro.kiosco = kiosco
     registro.save()
     return JsonResponse({'ok': True, 'mensaje': "✅ Regreso de comer registrado.", 'hora': ahora.strftime('%H:%M')})
+
+
+@require_POST
+def api_marcar_fin_comida(request, token):
+    empleado = get_object_or_404(Empleado, token_asistencia=token, activo=True)
+
+    try:
+        data = _json_dict(request)
+    except ValueError:
+        return JsonResponse({'error': 'Solicitud inválida.'}, status=400)
+
+    lat = _coordenada(data.get('lat'), 90)
+    lng = _coordenada(data.get('lng'), 180)
+    return _marcar_fin_comida(empleado, lat, lng)
 
 
 @require_POST

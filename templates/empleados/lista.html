@@ -41,6 +41,11 @@
     {% include 'loading_overlay.html' %}
 
     <div class="container-fluid mt-4">
+        {% for message in messages %}
+            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
+                {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
             <h2 class="mb-0">Empleados</h2>
             <span class="text-muted small">
@@ -136,6 +141,15 @@
                             <a href="{% url 'empleado_editar' empleado.id %}" class="btn btn-sm btn-outline-primary reporte-link" title="Editar">
                                 <i class="bi bi-pencil-square"></i>
                             </a>
+                            {% if empresa.tiene_nomina %}
+                            <form method="post" action="{% url 'empleado_pin_generar' empleado.id %}" class="d-inline"
+                                  onsubmit="return confirm('Se generará un PIN nuevo para {{ empleado.nombre|escapejs }} (el anterior dejará de servir). ¿Continuar?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-secondary" title="Generar PIN para el kiosco{% if empleado.pin_kiosco_hash %} (ya tiene uno){% endif %}">
+                                    <i class="bi bi-key{% if empleado.pin_kiosco_hash %}-fill{% endif %}"></i>
+                                </button>
+                            </form>
+                            {% endif %}
                         </td>
                     </tr>
                     {% empty %}

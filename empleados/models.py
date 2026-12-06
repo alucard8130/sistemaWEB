@@ -105,6 +105,9 @@ class Empleado(models.Model):
         max_length=13, default='0,1,2,3,4,5',
         help_text="Días de la semana que trabaja (0=lunes ... 6=domingo). Solo aplica en modo semanal.",
     )
+    # PIN para marcar en un kiosco compartido de la empresa. Nunca se guarda el PIN: solo su huella (HMAC).
+    pin_kiosco_hash = models.CharField(max_length=64, blank=True, default='', editable=False)
+    pin_kiosco_actualizado = models.DateTimeField(null=True, blank=True, editable=False)
     fecha_creacion = models.DateTimeField(auto_now_add=True)
     fecha_actualizacion = models.DateTimeField(auto_now=True)
     # NUEVO: una vez que el horario se edita (después de la creación), se bloquea
@@ -204,6 +207,8 @@ class RegistroAsistencia(models.Model):
     dentro_de_rango_salida = models.BooleanField(null=True, blank=True)
     # La jornada quedó abierta (sin salida) y ya pasó el tiempo máximo: lo marca revisar_asistencia.
     salida_olvidada = models.BooleanField(default=False)
+    # Kiosco desde el que se hizo la ultima marca (vacio si fue desde el link personal del empleado)
+    kiosco = models.ForeignKey('Kiosco', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
 
     @property
     def en_comida(self):
@@ -362,3 +367,35 @@ class SolicitudEmpleado(models.Model):
 
     def __str__(self):
         return f"{self.empleado.nombre} — {self.get_tipo_display()} {self.fecha} ({self.get_estatus_display()})"
+
+
+class Kiosco(models.Model):
+    """Equipo compartido de la empresa (tablet o celular en la entrada) donde los empleados marcan
+    su asistencia con un PIN personal, sin usar su celular. El link del kiosco (token) lo abre la
+    empresa en ese equipo; el PIN identifica al empleado. Tras varios PIN incorrectos el kiosco se bloquea."""
+
+    MAX_INTENTOS = 5
+    MINUTOS_BLOQUEO = 5
+
+    empresa = models.ForeignKey(Empresa, on_delete=models.CASCADE, related_name='kioscos')
+    nombre = models.CharField(max_length=60, help_text="Ej. Entrada principal")
+    token = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
+    activo = models.BooleanField(default=True)
+    intentos_fallidos = models.PositiveSmallIntegerField(default=0)
+    bloqueado_hasta = models.DateTimeField(null=True, blank=True)
+    creado_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['nombre']  # noqa: RUF012
+
+    def __str__(self):
+        return f"{self.nombre} ({self.empresa})"
+
+    @property
+    def bloqueado(self):
+        return bool(self.bloqueado_hasta and self.bloqueado_hasta > timezone.now())
+
+    @property
+    def url(self):
+        from django.urls import reverse
+        return reverse('kiosco_pantalla', kwargs={'token': self.token})

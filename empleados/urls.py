@@ -1,6 +1,6 @@
 from django.urls import path
 
-from empleados import reportes, views_asistencia, views_horas, views_portal, views_turnos, views_vacaciones
+from empleados import reportes, views_asistencia, views_horas, views_kiosco, views_portal, views_turnos, views_vacaciones
 
 from . import views
 
@@ -53,5 +53,15 @@ urlpatterns = [
     # Bandeja de solicitudes del portal (con login)
     path('solicitudes-portal/', views_portal.solicitudes_portal_lista, name='solicitudes_portal_lista'),
     path('solicitudes-portal/<int:pk>/resolver/', views_portal.solicitud_portal_resolver, name='solicitud_portal_resolver'),
+
+    # Modo kiosco: tablet compartida donde se marca con PIN (publico, con el token del kiosco)
+    path('kiosco/<uuid:token>/', views_kiosco.kiosco_pantalla, name='kiosco_pantalla'),
+    path('kiosco/<uuid:token>/identificar/', views_kiosco.kiosco_identificar, name='kiosco_identificar'),
+    path('kiosco/<uuid:token>/marcar/', views_kiosco.kiosco_marcar, name='kiosco_marcar'),
+    # Administracion de kioscos y PIN (con login)
+    path('kioscos/', views_kiosco.kioscos_lista, name='kioscos_lista'),
+    path('kioscos/<int:pk>/activar/', views_kiosco.kiosco_toggle, name='kiosco_toggle'),
+    path('kioscos/<int:pk>/nuevo-link/', views_kiosco.kiosco_regenerar, name='kiosco_regenerar'),
+    path('empleados/<int:pk>/pin/', views_kiosco.empleado_pin_generar, name='empleado_pin_generar'),
 
 ]
