@@ -31,7 +31,7 @@ from empresas.models import Empresa
 
 from .forms import EmpleadoForm, IncidenciaForm, SolicitudPrestamoForm
 from .models import Empleado, Incidencia, SolicitudPrestamo
-from .vacaciones import fecha_fin_vacaciones, saldo_vacaciones
+from .vacaciones import fecha_fin_vacaciones, saldo_vacaciones, validar_vacaciones
 
 
 @login_required
@@ -479,13 +479,18 @@ def vacaciones_fecha_fin(request):
     r = fecha_fin_vacaciones(empleado, inicio, dias)
     if not r:
         return JsonResponse({"ok": False})
-    return JsonResponse({
+    respuesta = {
         "ok": True,
         "fecha_fin": r["fin"].isoformat(),
         "fin_texto": _fecha_con_dia(r["fin"]),
         "regreso_texto": _fecha_con_dia(r["regreso"]),
         "metodo": r["metodo"],
-    })
+    }
+    if empleado.empresa and empleado.empresa.tiene_nomina:
+        excluir = request.GET.get("incidencia_id", "")
+        respuesta["validacion"] = validar_vacaciones(
+            empleado, inicio, dias, excluir_id=int(excluir) if excluir.isdigit() else None)
+    return JsonResponse(respuesta)
 
 
 def _estilos_pdf():

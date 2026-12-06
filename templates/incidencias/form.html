@@ -167,6 +167,15 @@
                 hint.className = "form-text text-primary d-block mt-1";
                 contenedor.appendChild(hint);
             }
+            var saldoHint = document.getElementById("hint-saldo-vacaciones");
+            if (!saldoHint) {
+                saldoHint = document.createElement("div");
+                saldoHint.id = "hint-saldo-vacaciones";
+                saldoHint.className = "small mt-1";
+                var contDias = document.getElementById("field-dias");
+                if (contDias) contDias.appendChild(saldoHint);
+            }
+            saldoHint.textContent = "";
             if (tipo.value !== "vacaciones") {
                 fin.readOnly = false;
                 hint.textContent = "";
@@ -182,7 +191,8 @@
                 return;
             }
             var url = "{% url 'vacaciones_fecha_fin' %}?empleado=" + encodeURIComponent(emp) +
-                      "&fecha=" + encodeURIComponent(f) + "&dias=" + d;
+                      "&fecha=" + encodeURIComponent(f) + "&dias=" + d +
+                      "&incidencia_id={% if incidencia %}{{ incidencia.pk }}{% endif %}";
             fetch(url, {credentials: "same-origin"})
                 .then(function (r) { return r.json(); })
                 .then(function (j) {
@@ -190,6 +200,11 @@
                     fin.value = j.fecha_fin;
                     hint.textContent = "Último día: " + j.fin_texto + ". Regresa a laborar: " + j.regreso_texto + "." +
                         (j.metodo === "naturales" ? " (Sin horario configurado: se contaron días corridos.)" : " No se cuentan descansos ni festivos.");
+                    if (j.validacion) {
+                        var colores = {error: "text-danger fw-semibold", aviso: "text-warning", ok: "text-success"};
+                        saldoHint.className = "small mt-1 " + (colores[j.validacion.nivel] || "");
+                        saldoHint.textContent = (j.validacion.nivel === "error" ? "⚠ " : "") + j.validacion.mensaje;
+                    }
                 })
                 .catch(function () { hint.textContent = "No se pudo calcular la fecha final."; });
         }

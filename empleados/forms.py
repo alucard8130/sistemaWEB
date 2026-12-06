@@ -1,7 +1,7 @@
 from django import forms
 
 from .models import Empleado, Incidencia, SolicitudPrestamo, Turno
-from .vacaciones import fecha_fin_vacaciones
+from .vacaciones import fecha_fin_vacaciones, validar_vacaciones
 
 DIAS_SEMANA = [('0', 'Lunes'), ('1', 'Martes'), ('2', 'Miércoles'), ('3', 'Jueves'), ('4', 'Viernes'), ('5', 'Sábado'), ('6', 'Domingo')]
 
@@ -122,6 +122,11 @@ class IncidenciaForm(forms.ModelForm):
                 self.add_error('dias', 'Captura al menos 1 día de vacaciones.')
             elif empleado and fecha and dias:
                 cleaned_data['fecha_fin'] = fecha_fin_vacaciones(empleado, fecha, dias)['fin']
+                # Con el modulo de nomina, los dias pedidos se validan contra los que realmente tiene.
+                if empleado.empresa and empleado.empresa.tiene_nomina:
+                    v = validar_vacaciones(empleado, fecha, dias, excluir_id=self.instance.pk)
+                    if v['nivel'] == 'error':
+                        self.add_error('dias', v['mensaje'])
         return cleaned_data
 
 

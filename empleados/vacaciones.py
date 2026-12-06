@@ -44,8 +44,9 @@ def anios_cumplidos(ingreso, hoy):
     return max(anios, 0)
 
 
-def saldo_vacaciones(empleado, hoy=None):
-    """Diccionario con el estado de vacaciones del periodo en curso."""
+def saldo_vacaciones(empleado, hoy=None, excluir_id=None):
+    """Diccionario con el estado de vacaciones del periodo en curso.
+    `excluir_id`: id de una incidencia que NO se cuenta como tomada (la que se esta editando)."""
     hoy = hoy or dt.date.today()
     ingreso = empleado.fecha_ingreso
     base = {'empleado': empleado, 'ingreso': ingreso}
@@ -58,10 +59,10 @@ def saldo_vacaciones(empleado, hoy=None):
     inicio = _sumar_anios(ingreso, anios)
     fin = _sumar_anios(ingreso, anios + 1)
     derecho = dias_por_antiguedad(anios)
-    tomados = sum(
-        i.dias or 0 for i in Incidencia.objects.filter(
-            empleado=empleado, tipo='vacaciones', fecha__gte=inicio, fecha__lt=fin)
-    )
+    tomadas = Incidencia.objects.filter(empleado=empleado, tipo='vacaciones', fecha__gte=inicio, fecha__lt=fin)
+    if excluir_id:
+        tomadas = tomadas.exclude(pk=excluir_id)
+    tomados = sum(i.dias or 0 for i in tomadas)
     saldo = derecho - tomados
     limite = _sumar_meses(inicio, MESES_PARA_OTORGARLAS)
     if saldo <= 0:
@@ -120,3 +121,25 @@ def fecha_fin_vacaciones(empleado, inicio, dias):
     else:
         regreso = fin + dt.timedelta(days=1)
     return {'fin': fin, 'regreso': regreso, 'metodo': 'laborales'}
+
+
+def validar_vacaciones(empleado, fecha, dias, excluir_id=None):
+    """Compara los dias que se piden con los que el empleado realmente tiene en su periodo.
+
+    Devuelve {'nivel': 'error' | 'aviso' | 'ok', 'mensaje': str}. 'error' bloquea la captura;
+    'aviso' deja capturar (no hay fecha de ingreso para comparar)."""
+    s = saldo_vacaciones(empleado, fecha, excluir_id=excluir_id)
+    if s['estado'] == 'sin_fecha':
+        return {'nivel': 'aviso', 'mensaje': f"No se puede comparar con el saldo: falta la fecha de ingreso de {empleado.nombre} en su ficha."}
+    if s['estado'] == 'sin_derecho':
+        return {'nivel': 'error', 'mensaje': (
+            f"{empleado.nombre} aún no cumple 1 año de servicio (lo cumple el {s['proximo']:%d/%m/%Y}), "
+            "así que todavía no le corresponden vacaciones.")}
+    fin = s['periodo_fin'] - dt.timedelta(days=1)
+    disponibles = max(s['derecho'] - s['tomados'], 0)
+    if dias > disponibles:
+        return {'nivel': 'error', 'mensaje': (
+            f"Pides {dias} día(s) pero solo tiene {disponibles} disponible(s): le corresponden {s['derecho']} del "
+            f"{s['periodo_inicio']:%d/%m/%Y} al {fin:%d/%m/%Y} y ya tomó {s['tomados']}.")}
+    return {'nivel': 'ok', 'mensaje': (
+        f"Tiene {disponibles} día(s) disponibles de {s['derecho']}; con esta solicitud le quedarían {disponibles - dias}.")}
