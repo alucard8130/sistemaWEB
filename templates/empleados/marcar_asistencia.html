@@ -109,6 +109,9 @@
         transition: background 0.3s ease;
     }
 
+    /* Solo se muestra el indicador de ubicación cuando hay un problema; el estado normal no se enseña al empleado */
+    .ubicacion:not(.error) { display: none; }
+
     .ubicacion.ok .ubicacion-punto { background: var(--exito); box-shadow: 0 0 8px var(--exito); }
     .ubicacion.buscando .ubicacion-punto { background: var(--salida); animation: parpadeo 1.2s ease-in-out infinite; }
     .ubicacion.error .ubicacion-punto { background: var(--error); }
