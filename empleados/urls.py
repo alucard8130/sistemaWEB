@@ -1,6 +1,6 @@
 from django.urls import path
 
-from empleados import reportes, views_asistencia, views_horas, views_kiosco, views_portal, views_turnos, views_vacaciones
+from empleados import reportes, views_asistencia, views_biometria, views_horas, views_kiosco, views_portal, views_turnos, views_vacaciones
 
 from . import views
 
@@ -63,5 +63,13 @@ urlpatterns = [
     path('kioscos/<int:pk>/activar/', views_kiosco.kiosco_toggle, name='kiosco_toggle'),
     path('kioscos/<int:pk>/nuevo-link/', views_kiosco.kiosco_regenerar, name='kiosco_regenerar'),
     path('empleados/<int:pk>/pin/', views_kiosco.empleado_pin_generar, name='empleado_pin_generar'),
+
+    # Verificacion biometrica (huella / Face ID del celular) en el checador personal
+    path('marcar/<uuid:token>/bio/registro/', views_biometria.bio_registro_opciones, name='bio_registro_opciones'),
+    path('marcar/<uuid:token>/bio/registro/verificar/', views_biometria.bio_registro_verificar, name='bio_registro_verificar'),
+    path('marcar/<uuid:token>/bio/auth/', views_biometria.bio_auth_opciones, name='bio_auth_opciones'),
+    path('marcar/<uuid:token>/bio/auth/verificar/', views_biometria.bio_auth_verificar, name='bio_auth_verificar'),
+    path('biometria/', views_biometria.biometria_config, name='biometria_config'),
+    path('biometria/<int:pk>/reiniciar/', views_biometria.biometria_reiniciar, name='biometria_reiniciar'),
 
 ]

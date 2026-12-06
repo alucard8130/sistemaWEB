@@ -13,6 +13,7 @@ from django.templatetags import tz
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from . import biometria
 from .horarios import fecha_de_jornada, horario_esperado, registro_abierto
 from .models import Empleado, Incidencia, RegistroAsistencia, UbicacionEnVivo
 from .utils import calcular_distancia_metros
@@ -63,6 +64,8 @@ def marcar_asistencia(request, token):
         'puede_marcar_salida': bool(registro and registro.hora_entrada and not registro.hora_salida),
         'ya_completo': bool(registro and registro.hora_entrada and registro.hora_salida),
         'token': token,
+        'bio_activa': biometria.activa(empleado),
+        'bio_inscrito': biometria.activa(empleado) and empleado.credenciales_bio.exists(),
     }
     return render(request, 'empleados/marcar_asistencia.html', contexto)
 
@@ -146,7 +149,12 @@ def api_marcar_entrada(request, token):
 
     lat = _coordenada(data.get('lat'), 90)
     lng = _coordenada(data.get('lng'), 180)
-    return _marcar_entrada(empleado, lat, lng)
+    bloqueo = biometria.exigir(request, empleado)
+    if bloqueo:
+        return bloqueo
+    respuesta = _marcar_entrada(empleado, lat, lng)
+    biometria.consumir(request, respuesta, empleado)
+    return respuesta
 
 
 def _marcar_salida(empleado, lat, lng, kiosco=None):
@@ -196,7 +204,12 @@ def api_marcar_salida(request, token):
 
     lat = _coordenada(data.get('lat'), 90)
     lng = _coordenada(data.get('lng'), 180)
-    return _marcar_salida(empleado, lat, lng)
+    bloqueo = biometria.exigir(request, empleado)
+    if bloqueo:
+        return bloqueo
+    respuesta = _marcar_salida(empleado, lat, lng)
+    biometria.consumir(request, respuesta, empleado)
+    return respuesta
 
 
 def _marcar_inicio_comida(empleado, lat, lng, kiosco=None):
@@ -241,7 +254,12 @@ def api_marcar_inicio_comida(request, token):
 
     lat = _coordenada(data.get('lat'), 90)
     lng = _coordenada(data.get('lng'), 180)
-    return _marcar_inicio_comida(empleado, lat, lng)
+    bloqueo = biometria.exigir(request, empleado)
+    if bloqueo:
+        return bloqueo
+    respuesta = _marcar_inicio_comida(empleado, lat, lng)
+    biometria.consumir(request, respuesta, empleado)
+    return respuesta
 
 
 def _marcar_fin_comida(empleado, lat, lng, kiosco=None):
@@ -284,7 +302,12 @@ def api_marcar_fin_comida(request, token):
 
     lat = _coordenada(data.get('lat'), 90)
     lng = _coordenada(data.get('lng'), 180)
-    return _marcar_fin_comida(empleado, lat, lng)
+    bloqueo = biometria.exigir(request, empleado)
+    if bloqueo:
+        return bloqueo
+    respuesta = _marcar_fin_comida(empleado, lat, lng)
+    biometria.consumir(request, respuesta, empleado)
+    return respuesta
 
 
 @require_POST

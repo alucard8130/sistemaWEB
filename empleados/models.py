@@ -399,3 +399,19 @@ class Kiosco(models.Model):
     def url(self):
         from django.urls import reverse
         return reverse('kiosco_pantalla', kwargs={'token': self.token})
+
+
+class CredencialBiometrica(models.Model):
+    """Llave WebAuthn (huella o Face ID del celular del empleado). Solo se guarda la llave publica: la
+    huella o el rostro nunca salen del celular ni llegan al servidor."""
+
+    empleado = models.ForeignKey(Empleado, on_delete=models.CASCADE, related_name='credenciales_bio')
+    credential_id = models.CharField(max_length=512, unique=True)
+    public_key = models.BinaryField()
+    sign_count = models.BigIntegerField(default=0)
+    dispositivo = models.CharField(max_length=120, blank=True, default='')
+    creada_en = models.DateTimeField(auto_now_add=True)
+    ultimo_uso = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.empleado} - {self.dispositivo or 'dispositivo'}"

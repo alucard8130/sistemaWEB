@@ -46,6 +46,10 @@ class Empresa(models.Model):
     lat_oficina = models.DecimalField(max_digits=30, decimal_places=20, null=True, blank=True,help_text="Latitud de la oficina/caseta donde se debe marcar asistencia")
     lng_oficina = models.DecimalField(max_digits=30, decimal_places=20, null=True, blank=True,help_text="Longitud de la oficina/caseta donde se debe marcar asistencia")
     radio_permitido_metros = models.PositiveIntegerField(default=50,help_text="Radio permitido (en metros) alrededor de la ubicación para marcar asistencia válida")
+    biometria_checador = models.BooleanField(
+        default=False,
+        help_text="Si está activo, los empleados que registraron su huella o rostro en el celular deben verificarla para marcar asistencia en su link personal.",
+    )
     segmento = models.CharField(
         max_length=20, choices=SEGMENTO_CHOICES, default='comercial',
         help_text="Determina la terminología y opciones que ve la empresa en el sistema (Local/Renta vs. Vivienda/Amenidad)."

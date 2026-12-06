@@ -312,6 +312,17 @@
             {% endif %}
 
             <div class="feedback" id="feedback"></div>
+
+            {% if bio_activa %}
+            <div id="bioCaja" style="margin-top:14px;font-size:13px;display:none;">
+                {% if bio_inscrito %}
+                    <span style="color:var(--texto-tenue);">🔐 Verificación con huella o rostro activada</span>
+                {% else %}
+                    <button class="boton-secundario" id="btnBioRegistro" type="button" onclick="registrarBiometria()">🔐 Activar huella / Face ID</button>
+                    <div style="color:var(--texto-tenue);margin-top:6px;">Tu huella o rostro se queda en tu celular; GESAC no la guarda.</div>
+                {% endif %}
+            </div>
+            {% endif %}
         </div>
         {% if empleado.empresa.tiene_nomina %}
         <a href="{% url 'portal_empleado' empleado.token_asistencia %}" style="display:block;margin-top:18px;color:var(--texto-tenue);font-size:13px;text-decoration:none;">
@@ -325,6 +336,104 @@
     <script>
         const TOKEN = "{{ token }}";
         const CSRF = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        const BIO_REQUERIDA = {{ bio_inscrito|yesno:"true,false" }};
+        const BIO_ACTIVA = {{ bio_activa|yesno:"true,false" }};
+
+        // ---------- Huella / Face ID (WebAuthn) ----------
+        function b64uABuf(s) {
+            s = s.replace(/-/g, '+').replace(/_/g, '/');
+            while (s.length % 4) s += '=';
+            const bin = atob(s), buf = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+            return buf.buffer;
+        }
+        function bufAB64u(buf) {
+            const bytes = new Uint8Array(buf);
+            let bin = '';
+            for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+            return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+        async function postBio(ruta, cuerpo) {
+            const r = await fetch(`/asistencia/marcar/${TOKEN}/bio/${ruta}`, {
+                method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': CSRF},
+                body: JSON.stringify(cuerpo || {})
+            });
+            let datos = {};
+            try { datos = await r.json(); } catch (e) { datos = {error: 'No se pudo conectar. Intenta de nuevo.'}; }
+            if (!r.ok) throw new Error(datos.error || 'No se pudo verificar.');
+            return datos;
+        }
+
+        let bioOpciones = null;
+        async function prepararBiometria() {
+            if (!BIO_REQUERIDA) return;
+            try { bioOpciones = await postBio('auth/'); } catch (e) { bioOpciones = null; }
+        }
+        // Las opciones se piden por adelantado para que el navegador pida la huella en el mismo toque del boton.
+        prepararBiometria();
+        setInterval(prepararBiometria, 240000);
+
+        async function verificarBiometria() {
+            if (!window.PublicKeyCredential) throw new Error('Tu navegador no permite verificar huella o rostro. Abre el link en Chrome o Safari.');
+            const op = bioOpciones || await postBio('auth/');
+            bioOpciones = null;
+            const cred = await navigator.credentials.get({publicKey: {
+                challenge: b64uABuf(op.challenge), rpId: op.rpId, timeout: op.timeout,
+                userVerification: 'required',
+                allowCredentials: (op.allowCredentials || []).map(c => ({type: 'public-key', id: b64uABuf(c.id)}))
+            }});
+            await postBio('auth/verificar/', {
+                id: cred.id, rawId: bufAB64u(cred.rawId), type: cred.type,
+                response: {
+                    authenticatorData: bufAB64u(cred.response.authenticatorData),
+                    clientDataJSON: bufAB64u(cred.response.clientDataJSON),
+                    signature: bufAB64u(cred.response.signature),
+                    userHandle: cred.response.userHandle ? bufAB64u(cred.response.userHandle) : null
+                },
+                clientExtensionResults: cred.getClientExtensionResults ? cred.getClientExtensionResults() : {}
+            });
+            prepararBiometria();
+        }
+
+        async function registrarBiometria() {
+            const boton = document.getElementById('btnBioRegistro');
+            const feedback = document.getElementById('feedback');
+            feedback.className = 'feedback'; feedback.textContent = '';
+            try {
+                if (!window.PublicKeyCredential) throw new Error('Tu navegador no permite huella o rostro. Abre el link en Chrome o Safari.');
+                boton.disabled = true;
+                const op = await postBio('registro/');
+                const cred = await navigator.credentials.create({publicKey: {
+                    challenge: b64uABuf(op.challenge), rp: op.rp, timeout: op.timeout,
+                    user: {id: b64uABuf(op.user.id), name: op.user.name, displayName: op.user.displayName},
+                    pubKeyCredParams: op.pubKeyCredParams,
+                    authenticatorSelection: op.authenticatorSelection, attestation: 'none',
+                    excludeCredentials: (op.excludeCredentials || []).map(c => ({type: 'public-key', id: b64uABuf(c.id)}))
+                }});
+                const datos = await postBio('registro/verificar/', {
+                    id: cred.id, rawId: bufAB64u(cred.rawId), type: cred.type,
+                    response: {
+                        clientDataJSON: bufAB64u(cred.response.clientDataJSON),
+                        attestationObject: bufAB64u(cred.response.attestationObject),
+                        transports: cred.response.getTransports ? cred.response.getTransports() : []
+                    },
+                    clientExtensionResults: cred.getClientExtensionResults ? cred.getClientExtensionResults() : {}
+                });
+                feedback.textContent = datos.mensaje; feedback.className = 'feedback exito';
+                setTimeout(() => window.location.reload(), 1500);
+            } catch (e) {
+                feedback.textContent = '❌ ' + (e.name === 'NotAllowedError' ? 'Se canceló la verificación.' : e.message);
+                feedback.className = 'feedback error';
+                if (boton) boton.disabled = false;
+            }
+        }
+
+        if (BIO_ACTIVA) {
+            const caja = document.getElementById('bioCaja');
+            if (caja && window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) {
+                PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(ok => { if (ok) caja.style.display = 'block'; }).catch(() => {});
+            }
+        }
 
         // ---------- Reloj en vivo ----------
         function actualizarReloj() {
@@ -392,6 +501,11 @@
             feedback.className = 'feedback';
 
             try {
+                if (BIO_REQUERIDA) {
+                    boton.innerHTML = '<span class="spinner"></span>Verificando…';
+                    await verificarBiometria();
+                    boton.innerHTML = '<span class="spinner"></span>Registrando…';
+                }
                 const respuesta = await fetch(`/asistencia/marcar/${TOKEN}/${tipo}/`, {
                     method: 'POST',
                     headers: {
@@ -420,7 +534,8 @@
                 setTimeout(() => window.location.reload(), 1200);
 
             } catch (error) {
-                feedback.textContent = '❌ ' + error.message;
+                const mensajeError = (error && error.name === 'NotAllowedError') ? 'Se canceló la verificación de huella o rostro.' : error.message;
+                feedback.textContent = '❌ ' + mensajeError;
                 feedback.className = 'feedback error';
                 boton.disabled = false;
                 boton.textContent = textoOriginal;

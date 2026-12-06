@@ -1,0 +1,82 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="UTF-8">
+    <title>Verificación biométrica</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Rubik&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+    {% include 'navbar.html' %}
+    {% include 'loading_overlay.html' %}
+
+    <div class="container mt-4" style="max-width: 900px;">
+        {% for message in messages %}
+            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
+                {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+
+        <h2 class="mb-1"><i class="bi bi-fingerprint me-2"></i>Verificación biométrica</h2>
+        <p class="text-muted">Los empleados pueden usar la huella o el rostro de su propio celular (Face ID, huella) para confirmar que son ellos al marcar
+            en su link personal. La huella o el rostro <strong>nunca salen del celular</strong>: GESAC solo guarda una llave pública que no sirve para reconstruirlos.</p>
+
+        <div class="card mb-4">
+            <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                    <strong>Estado:</strong>
+                    {% if empresa.biometria_checador %}<span class="badge bg-success">Activada</span>{% else %}<span class="badge bg-secondary">Desactivada</span>{% endif %}
+                    <div class="small text-muted mt-1">Quien ya registró su huella o rostro debe verificarla para marcar. Quien aún no la registra sigue marcando normal y verá el botón para activarla.
+                        El kiosco con PIN no se ve afectado.</div>
+                </div>
+                <form method="post">{% csrf_token %}
+                    {% if empresa.biometria_checador %}
+                        <input type="hidden" name="activar" value="0">
+                        <button class="btn btn-outline-secondary">Desactivar</button>
+                    {% else %}
+                        <input type="hidden" name="activar" value="1">
+                        <button class="btn btn-crear">Activar</button>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h5 class="mb-0">Empleados</h5>
+            <span class="text-muted small">{{ registrados }} de {{ total }} la han registrado</span>
+        </div>
+        <div class="table-responsive rounded-3 border">
+            <table class="table align-middle mb-0 table-hover" style="font-size:0.9rem;">
+                <thead><tr><th>Empleado</th><th>Estado</th><th></th></tr></thead>
+                <tbody>
+                    {% for f in filas %}
+                    <tr>
+                        <td>{{ f.empleado.nombre }}</td>
+                        <td>{% if f.registrada %}<span class="badge bg-success">Registrada</span>{% else %}<span class="badge bg-light text-dark border">Pendiente</span>{% endif %}</td>
+                        <td class="text-end">
+                            {% if f.registrada %}
+                            <form method="post" action="{% url 'biometria_reiniciar' f.empleado.pk %}" class="d-inline"
+                                  onsubmit="return confirm('Se borrará la huella/rostro registrada de {{ f.empleado.nombre|escapejs }}. Podrá registrarla de nuevo desde su link. ¿Continuar?');">{% csrf_token %}
+                                <button class="btn btn-sm btn-outline-danger">Reiniciar</button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="3" class="text-center text-muted py-4">No hay empleados activos.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="small text-muted mt-3">Si un empleado cambia de celular, reinicia su registro aquí para que lo haga de nuevo. Requiere que el celular tenga huella o Face ID configurados y que abra el link en Chrome o Safari.</p>
+    </div>
+
+    {% include 'tool_bar.html' %}
+    <script src="{% static 'js/script.js' %}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
