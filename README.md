@@ -17,6 +17,7 @@ Sistema web para la administración integral de condominios, plazas comerciales,
 - [Módulos del sistema](#módulos-del-sistema)
 - [Asistente Sherlock](#asistente-sherlock)
 - [Control de asistencia](#control-de-asistencia)
+- [Kiosco, huella y foto al marcar](#kiosco-huella-y-foto-al-marcar)
 - [Portal del empleado](#portal-del-empleado)
 - [Portal de acceso a condóminos](#portal-de-acceso-a-condóminos)
 - [Portal de acceso externo](#portal-de-acceso-externo)
@@ -36,6 +37,7 @@ Sistema web para la administración integral de condominios, plazas comerciales,
 - Espacio de publicidad institucional como fuente de ingreso adicional
 - **Asistente conversacional "Sherlock"** con IA para altas rápidas y consultas, con acceso escalonado por membresía (Plus / Premium)
 - **Control de asistencia con geolocalización**, checador digital vía link único por empleado (sin necesidad de app), detección automática de retardos y faltas, turnos y descansos, control de jornada y horas extra conforme a la reforma laboral 2026–2030, y saldo de vacaciones por antigüedad
+- **Marcar sin usar el celular del empleado**: kiosco de empresa con PIN personal (tablet en la entrada), verificación opcional con huella o Face ID del celular y foto opcional al marcar en el kiosco
 - **Portal del empleado** (mismo link del checador) para consultar sus vacaciones y solicitar vacaciones, permisos y préstamos, con autorización desde GESAC
 - **Portal de acceso a condóminos**, con login propio, para consultar estado de cuenta, pagar facturas en línea y timbrar
 - **Portal de acceso externo** para empresas administradoras y comités (con suscripción mensual vía Stripe)
@@ -105,6 +107,30 @@ Checador digital para empleados, con validación de ubicación por GPS, pensado 
 - El checador no muestra al empleado el estado de la ubicación salvo que haya un problema (por ejemplo, permiso negado)
 - Está descrito en la [Política de Privacidad](https://www.devsoftheron.com.mx/politica_privacidad_gesac_condominos)
 
+## Kiosco, huella y foto al marcar
+
+Alternativas al checador personal para empresas cuyos empleados no tienen celular, o que prefieren no usar el celular personal. Requieren el módulo de nómina y funcionan sin instalar apps.
+
+### Kiosco con PIN (`/asistencia/kiosco/<token>/`)
+- Una tablet o celular de la empresa en la entrada: el empleado teclea su **PIN de 6 dígitos** y elige entrada, salida a comer, regreso o salida; solo ve los botones que le corresponden
+- Se administra en **Nómina → Kioscos de asistencia**: crear kioscos, copiar su link, activar/desactivar y generar un link nuevo (si se pierde la tablet)
+- El PIN se genera en **Empleados** (botón de llave) y se muestra una sola vez; solo se guarda una huella HMAC con la `SECRET_KEY` (si cambia, hay que regenerar los PIN). Es único por empresa y no se asignan PIN triviales
+- Tras 5 PIN incorrectos el kiosco se bloquea 5 minutos; la pantalla se reinicia sola tras 20 s sin uso
+- Las marcas del kiosco no guardan ubicación (quedan sin validar rango) y registran desde qué kiosco se hicieron
+- Comparte la lógica de marcado con el checador personal (`_marcar_entrada`, `_marcar_salida`, etc. en `empleados/views_asistencia.py`)
+
+### Huella o Face ID del celular (WebAuthn)
+- Opcional por empresa, en **Nómina → Verificación biométrica**. El empleado toca "Activar huella / Face ID" en su checador y, desde entonces, verifica con la huella o el rostro de su celular antes de cada marca
+- La huella o el rostro **nunca salen del celular**: el servidor solo guarda la llave pública (`CredencialBiometrica`). Usa la librería `webauthn`
+- Quien aún no se registra sigue marcando normal; el administrador puede reiniciar el registro de un empleado (por ejemplo, si cambia de celular) y ve quién ya lo activó
+- Requiere HTTPS y abrir el link en Chrome o Safari. No aplica al kiosco
+
+### Foto al marcar en el kiosco
+- Opcional por kiosco (apagada por defecto): toma una foto en la entrada y la salida como evidencia, sin reconocimiento facial
+- Las fotos se guardan reducidas (JPEG de máximo 320 px) en la base de datos, las ve solo el administrador de la empresa (filtro por empleado y fecha) y se **borran solas a los 30 días** (también con `python manage.py limpiar_fotos_kiosco`)
+- Si la cámara falla o se niega el permiso, la marca se registra igual, sin foto
+- El kiosco avisa en pantalla cuando toma fotos; la empresa debe informar a su personal. Está descrito en la [Política de Privacidad](https://www.devsoftheron.com.mx/politica_privacidad_gesac_condominos)
+
 ## Portal del empleado
 
 Cada empleado tiene un portal personal en el mismo link único de su checador (`/asistencia/portal/<token>/`), sin login ni PIN: el link es la credencial y solo funciona con el empleado activo y el módulo de nómina de su empresa.
@@ -144,9 +170,8 @@ Portal independiente en `/portal/` para empresas administradoras y comités de c
 
 | Plan | Precio | Condominios |
 |---|---|---|
-| Básico | $299/mes + IVA | 1 condominio |
-| Profesional | $499/mes + IVA | hasta 3 condominios |
-| Enterprise | $999/mes + IVA | Ilimitados |
+| Plus | $699/mes + IVA | hasta 3 condominios |
+| Premium | $999/mes + IVA | Ilimitados |
 
 
 ## Licencia
