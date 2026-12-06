@@ -139,7 +139,7 @@
 
             if (avisoPdf && avisoPdfTexto) {
                 if (tipo === "vacaciones") {
-                    avisoPdfTexto.textContent = "Al guardar, se generará automáticamente la Solicitud de Vacaciones en PDF, lista para imprimir y firmar. Captura en 'Días' los días que se tomarán: se descuentan del saldo de la pantalla Vacaciones.";
+                    avisoPdfTexto.textContent = "Al guardar, se generará automáticamente la Solicitud de Vacaciones en PDF, lista para imprimir y firmar. Captura la fecha inicial y los días: la fecha final se calcula sola (sin contar descansos ni festivos) y los días se descuentan del saldo de la pantalla Vacaciones.";
                     avisoPdf.classList.remove("d-none");
                 } else if (tipo === "permiso") {
                     avisoPdfTexto.textContent = "Al guardar, se generará automáticamente la Solicitud de Permiso en PDF, lista para imprimir y firmar.";
@@ -153,8 +153,56 @@
             }
         }
 
+        // Vacaciones: la fecha final se calcula sola con la fecha inicial y los dias (el servidor
+        // la vuelve a calcular al guardar, asi que este campo es solo informativo).
+        function calcularFinVacaciones() {
+            var tipo = document.getElementById("id_tipo");
+            var fin = document.getElementById("id_fecha_fin");
+            var contenedor = document.getElementById("field-fecha_fin");
+            if (!tipo || !fin || !contenedor) return;
+            var hint = document.getElementById("hint-fin-vacaciones");
+            if (!hint) {
+                hint = document.createElement("small");
+                hint.id = "hint-fin-vacaciones";
+                hint.className = "form-text text-primary d-block mt-1";
+                contenedor.appendChild(hint);
+            }
+            if (tipo.value !== "vacaciones") {
+                fin.readOnly = false;
+                hint.textContent = "";
+                return;
+            }
+            fin.readOnly = true;
+            var emp = document.getElementById("id_empleado").value;
+            var f = document.getElementById("id_fecha").value;
+            var d = parseInt(document.getElementById("id_dias").value, 10);
+            if (!emp || !f || !d || d < 1) {
+                fin.value = "";
+                hint.textContent = "Se calcula sola: elige empleado, fecha inicial y días.";
+                return;
+            }
+            var url = "{% url 'vacaciones_fecha_fin' %}?empleado=" + encodeURIComponent(emp) +
+                      "&fecha=" + encodeURIComponent(f) + "&dias=" + d;
+            fetch(url, {credentials: "same-origin"})
+                .then(function (r) { return r.json(); })
+                .then(function (j) {
+                    if (!j.ok) { hint.textContent = "No se pudo calcular la fecha final."; return; }
+                    fin.value = j.fecha_fin;
+                    hint.textContent = "Último día: " + j.fin_texto + ". Regresa a laborar: " + j.regreso_texto + "." +
+                        (j.metodo === "naturales" ? " (Sin horario configurado: se contaron días corridos.)" : " No se cuentan descansos ni festivos.");
+                })
+                .catch(function () { hint.textContent = "No se pudo calcular la fecha final."; });
+        }
         document.addEventListener("DOMContentLoaded", function() {
             actualizarCamposPorTipo();
+            calcularFinVacaciones();
+            ["id_tipo", "id_empleado", "id_fecha", "id_dias"].forEach(function (id) {
+                var el = document.getElementById(id);
+                if (el) {
+                    el.addEventListener("change", calcularFinVacaciones);
+                    el.addEventListener("input", calcularFinVacaciones);
+                }
+            });
             var tipoSelect = document.getElementById("id_tipo");
             if (tipoSelect) {
                 tipoSelect.addEventListener("change", actualizarCamposPorTipo);

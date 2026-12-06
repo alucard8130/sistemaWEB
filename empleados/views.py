@@ -2,12 +2,13 @@
 import csv
 import io
 from datetime import date, timedelta
+from xml.sax.saxutils import escape
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -18,6 +19,7 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
 from reportlab.platypus import (
     HRFlowable,
+    KeepTogether,
     Paragraph,
     SimpleDocTemplate,
     Spacer,
@@ -29,7 +31,7 @@ from empresas.models import Empresa
 
 from .forms import EmpleadoForm, IncidenciaForm, SolicitudPrestamoForm
 from .models import Empleado, Incidencia, SolicitudPrestamo
-from .vacaciones import saldo_vacaciones
+from .vacaciones import fecha_fin_vacaciones, saldo_vacaciones
 
 
 @login_required
@@ -417,6 +419,255 @@ def _bloque_firmas(*etiquetas):
 
 
 # ============================================================
+# FORMATO COMUN DE LAS SOLICITUDES EN PDF (vacaciones, permiso y prestamo)
+# ============================================================
+DIAS_ES = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+AZUL_OSCURO = colors.HexColor("#12324F")
+LINEA = colors.HexColor("#C9D3DE")
+ANCHO_UTIL = 17.5 * cm
+
+
+def _fecha_con_dia(d):
+    """'lunes 8 de diciembre de 2026'."""
+    if not d:
+        return "—"
+    return f"{DIAS_ES[d.weekday()]} {_fecha_larga(d)}"
+
+
+def _antiguedad_texto(ingreso, hoy):
+    if not ingreso or ingreso > hoy:
+        return "—"
+    anios = hoy.year - ingreso.year
+    meses = hoy.month - ingreso.month
+    if hoy.day < ingreso.day:
+        meses -= 1
+    if meses < 0:
+        anios -= 1
+        meses += 12
+    partes = []
+    if anios:
+        partes.append(f"{anios} año{'s' if anios != 1 else ''}")
+    if meses or not anios:
+        partes.append(f"{meses} mes{'es' if meses != 1 else ''}")
+    return " ".join(partes)
+
+
+def _regreso_a_laborar(empleado, ultimo_dia):
+    """Primer dia despues de `ultimo_dia` en que al empleado le toca trabajar (segun su horario)."""
+    from .horarios import horario_esperado
+
+    dia = ultimo_dia + timedelta(days=1)
+    for _ in range(60):
+        if horario_esperado(empleado, dia) is not None:
+            return dia
+        dia += timedelta(days=1)
+    return ultimo_dia + timedelta(days=1)
+
+
+@login_required
+def vacaciones_fecha_fin(request):
+    """Calcula la fecha final de unas vacaciones (para el formulario de incidencias)."""
+    empleado = Empleado.objects.filter(id=request.GET.get("empleado") or 0).first()
+    try:
+        inicio = date.fromisoformat(request.GET.get("fecha", ""))
+        dias = int(request.GET.get("dias", ""))
+    except ValueError:
+        return JsonResponse({"ok": False})
+    if not empleado or dias < 1 or dias > 365:
+        return JsonResponse({"ok": False})
+    _verificar_empresa(request, empleado.empresa_id)
+    r = fecha_fin_vacaciones(empleado, inicio, dias)
+    if not r:
+        return JsonResponse({"ok": False})
+    return JsonResponse({
+        "ok": True,
+        "fecha_fin": r["fin"].isoformat(),
+        "fin_texto": _fecha_con_dia(r["fin"]),
+        "regreso_texto": _fecha_con_dia(r["regreso"]),
+        "metodo": r["metodo"],
+    })
+
+
+def _estilos_pdf():
+    base = getSampleStyleSheet()["Normal"]
+    return {
+        "normal": ParagraphStyle("VNormal", parent=base, fontName="Helvetica", fontSize=9.5, leading=13, textColor=colors.HexColor("#222222")),
+        "chico": ParagraphStyle("VChico", parent=base, fontName="Helvetica", fontSize=8, leading=10.5, textColor=GRIS),
+        "etiqueta": ParagraphStyle("VEtiqueta", parent=base, fontName="Helvetica-Bold", fontSize=7.5, leading=9, textColor=GRIS),
+        "valor": ParagraphStyle("VValor", parent=base, fontName="Helvetica", fontSize=10, leading=12.5, textColor=colors.HexColor("#111111")),
+        "seccion": ParagraphStyle("VSeccion", parent=base, fontName="Helvetica-Bold", fontSize=9.5, leading=12, textColor=AZUL_OSCURO),
+        "titulo": ParagraphStyle("VTitulo", parent=base, fontName="Helvetica-Bold", fontSize=15, leading=18, alignment=TA_CENTER, textColor=AZUL_OSCURO),
+        "subtitulo": ParagraphStyle("VSub", parent=base, fontName="Helvetica", fontSize=8, leading=10.5, textColor=GRIS, alignment=TA_CENTER, spaceBefore=2),
+        "gran_et": ParagraphStyle("VGranEt", parent=base, fontName="Helvetica-Bold", fontSize=7.5, leading=9, textColor=GRIS, alignment=TA_CENTER),
+        "gran_val": ParagraphStyle("VGranVal", parent=base, fontName="Helvetica-Bold", fontSize=11, leading=14, textColor=AZUL_OSCURO, alignment=TA_CENTER),
+        "gran_num": ParagraphStyle("VGranNum", parent=base, fontName="Helvetica-Bold", fontSize=22, leading=26, textColor=AZUL_OSCURO, alignment=TA_CENTER),
+        "gran_sub": ParagraphStyle("VGranSub", parent=base, fontName="Helvetica", fontSize=8, leading=10, textColor=GRIS, alignment=TA_CENTER),
+        "emp_nombre": ParagraphStyle("VEmpNombre", parent=base, fontName="Helvetica-Bold", fontSize=15, leading=18, textColor=colors.white),
+        "emp_sub": ParagraphStyle("VEmpSub", parent=base, fontName="Helvetica", fontSize=8.5, leading=11, textColor=colors.HexColor("#D6E4F0")),
+        "folio_et": ParagraphStyle("VFolioEt", parent=base, fontName="Helvetica", fontSize=7.5, leading=9, textColor=colors.HexColor("#D6E4F0"), alignment=2),
+        "folio": ParagraphStyle("VFolio", parent=base, fontName="Helvetica-Bold", fontSize=12, leading=15, textColor=colors.white, alignment=2),
+        "folio_fecha": ParagraphStyle("VFolioF", parent=base, fontName="Helvetica", fontSize=8, leading=10, textColor=colors.HexColor("#D6E4F0"), alignment=2),
+        "firma": ParagraphStyle("VFirma", parent=base, fontName="Helvetica", fontSize=8.5, leading=11, alignment=TA_CENTER, textColor=GRIS),
+        "firma_nombre": ParagraphStyle("VFirmaN", parent=base, fontName="Helvetica-Bold", fontSize=9, leading=11, alignment=TA_CENTER, textColor=colors.HexColor("#222222")),
+    }
+
+
+def _seccion_titulo(texto, est):
+    t = Table([[Paragraph(texto.upper(), est["seccion"])]], colWidths=[ANCHO_UTIL])
+    t.setStyle(TableStyle([
+        ("LINEBELOW", (0, 0), (-1, -1), 0.8, AZUL),
+        ("LEFTPADDING", (0, 0), (-1, -1), 0),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+        ("TOPPADDING", (0, 0), (-1, -1), 0),
+    ]))
+    return t
+
+
+def _celda_dato(etiqueta, valor, est):
+    return [Paragraph(etiqueta.upper(), est["etiqueta"]),
+            Paragraph(escape(str(valor)) if valor not in (None, "") else "—", est["valor"])]
+
+
+def _nuevo_pdf(titulo_doc):
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(
+        buffer, pagesize=letter, topMargin=1.3 * cm, bottomMargin=1.7 * cm,
+        leftMargin=2.05 * cm, rightMargin=2.05 * cm, title=titulo_doc, author="GESAC",
+    )
+    return buffer, doc
+
+
+def _pdf_encabezado(story, est, empresa, folio, hoy, titulo, subtitulo):
+    nombre_empresa = escape(empresa.nombre) if empresa else "GESAC"
+    cabecera = Table([[
+        [Paragraph(f"<b>{nombre_empresa}</b>", est["emp_nombre"]), Paragraph("Recursos Humanos", est["emp_sub"])],
+        [Paragraph("FOLIO", est["folio_et"]), Paragraph(folio, est["folio"]),
+         Paragraph(f"Emitido el {_fecha_larga(hoy)}", est["folio_fecha"])],
+    ]], colWidths=[11.5 * cm, 6 * cm])
+    cabecera.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), AZUL_OSCURO),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 14), ("RIGHTPADDING", (0, 0), (-1, -1), 14),
+        ("TOPPADDING", (0, 0), (-1, -1), 9), ("BOTTOMPADDING", (0, 0), (-1, -1), 9),
+    ]))
+    story.append(cabecera)
+    story.append(Spacer(1, 10))
+    story.append(Paragraph(titulo, est["titulo"]))
+    story.append(Paragraph(subtitulo, est["subtitulo"]))
+    story.append(Spacer(1, 8))
+
+
+def _pdf_datos_trabajador(story, est, empleado, hoy):
+    story.append(_seccion_titulo("Datos del trabajador", est))
+    story.append(Spacer(1, 5))
+    puesto = empleado.get_puesto_display() if hasattr(empleado, "get_puesto_display") else ""
+    depto = empleado.get_departamento_display() if hasattr(empleado, "get_departamento_display") else ""
+    ingreso = empleado.fecha_ingreso
+    datos = Table([
+        [_celda_dato("Nombre", empleado.nombre, est), _celda_dato("RFC", getattr(empleado, "rfc", ""), est)],
+        [_celda_dato("Puesto", puesto, est), _celda_dato("Departamento", depto, est)],
+        [_celda_dato("Fecha de ingreso", _fecha_larga(ingreso) if ingreso else "No registrada", est),
+         _celda_dato("Antigüedad", _antiguedad_texto(ingreso, hoy), est)],
+    ], colWidths=[10 * cm, 7.5 * cm])
+    datos.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 0),
+        ("TOPPADDING", (0, 0), (-1, -1), 2), ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+    ]))
+    story.append(datos)
+    story.append(Spacer(1, 7))
+
+
+def _caja_fecha(titulo, d, est):
+    return [Paragraph(titulo, est["gran_et"]), Spacer(1, 3),
+            Paragraph(f"{d.day} de {MESES_ES[d.month]}<br/>{d.year}", est["gran_val"]),
+            Paragraph(DIAS_ES[d.weekday()], est["gran_sub"])]
+
+
+def _caja_numero(titulo, valor, sub, est):
+    return [Paragraph(titulo, est["gran_et"]), Spacer(1, 1), Paragraph(valor, est["gran_num"]),
+            Paragraph(sub, est["gran_sub"])]
+
+
+def _caja_texto(titulo, valor, sub, est):
+    return [Paragraph(titulo, est["gran_et"]), Spacer(1, 3), Paragraph(valor, est["gran_val"]),
+            Paragraph(sub, est["gran_sub"]) if sub else Spacer(1, 1)]
+
+
+def _pdf_cajas(story, cajas):
+    t = Table([cajas], colWidths=[ANCHO_UTIL / len(cajas)] * len(cajas))
+    t.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), GRIS_CLARO),
+        ("BOX", (0, 0), (-1, -1), 0.6, LINEA),
+        ("LINEAFTER", (0, 0), (len(cajas) - 2, 0), 0.6, LINEA),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("TOPPADDING", (0, 0), (-1, -1), 7), ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+    ]))
+    story.append(t)
+
+
+def _pdf_recuadro(story, est, titulo, texto):
+    story.append(_seccion_titulo(titulo, est))
+    story.append(Spacer(1, 5))
+    contenido = escape(texto).replace("\n", "<br/>") if texto else "&nbsp;"
+    caja = Table([[Paragraph(contenido, est["normal"])]], colWidths=[ANCHO_UTIL])
+    caja.setStyle(TableStyle([
+        ("BOX", (0, 0), (-1, -1), 0.6, LINEA),
+        ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 14),
+        ("LEFTPADDING", (0, 0), (-1, -1), 8),
+    ]))
+    story.append(caja)
+    story.append(Spacer(1, 8))
+
+
+def _pdf_cierre(story, est, empleado, declaracion, firmas_pie, extra_lineas=()):
+    """Declaracion + tres firmas + fecha de autorizacion, siempre juntas en la misma hoja."""
+    bloque = [Paragraph(declaracion, est["normal"]), Spacer(1, 6)]
+    for linea in extra_lineas:
+        bloque.append(Paragraph(linea, est["normal"]))
+        bloque.append(Spacer(1, 4))
+    firmas = Table([
+        ["", "", "", "", ""],
+        [Paragraph(escape(empleado.nombre), est["firma_nombre"]), "", "", "", ""],
+        [Paragraph(firmas_pie[0], est["firma"]), "", Paragraph(firmas_pie[1], est["firma"]), "",
+         Paragraph(firmas_pie[2], est["firma"])],
+    ], colWidths=[5.2 * cm, 0.95 * cm, 5.2 * cm, 0.95 * cm, 5.2 * cm], rowHeights=[1.4 * cm, None, None])
+    linea = colors.HexColor("#444444")
+    firmas.setStyle(TableStyle([
+        ("LINEABOVE", (0, 1), (0, 1), 0.8, linea),
+        ("LINEABOVE", (2, 1), (2, 1), 0.8, linea),
+        ("LINEABOVE", (4, 1), (4, 1), 0.8, linea),
+        ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+        ("TOPPADDING", (0, 1), (-1, 1), 3),
+    ]))
+    bloque.append(firmas)
+    bloque.append(Spacer(1, 6))
+    bloque.append(Paragraph("Fecha de autorización: ____ / ____ / ________", est["chico"]))
+    story.append(KeepTogether(bloque))
+
+
+def _pdf_construir(doc, story, folio, hoy):
+    def _pie(canvas, doc_):
+        canvas.saveState()
+        canvas.setStrokeColor(LINEA)
+        canvas.line(2.05 * cm, 1.35 * cm, letter[0] - 2.05 * cm, 1.35 * cm)
+        canvas.setFont("Helvetica", 7.5)
+        canvas.setFillColor(GRIS)
+        canvas.drawString(2.05 * cm, 0.9 * cm, f"{folio} · Documento generado por GESAC el {_fecha_larga(hoy)}")
+        canvas.drawRightString(letter[0] - 2.05 * cm, 0.9 * cm, f"Página {doc_.page}")
+        canvas.restoreState()
+
+    doc.build(story, onFirstPage=_pie, onLaterPages=_pie)
+
+
+def _pdf_respuesta(buffer, nombre_archivo, empleado):
+    buffer.seek(0)
+    response = HttpResponse(buffer, content_type="application/pdf")
+    response["Content-Disposition"] = f'attachment; filename="{nombre_archivo}_{empleado.nombre.replace(" ", "_")}.pdf"'
+    return response
+
+
+# ============================================================
 # 1. SOLICITUD DE VACACIONES
 # ============================================================
 @login_required
@@ -425,46 +676,85 @@ def generar_solicitud_vacaciones_pdf(request, incidencia_id):
     _verificar_empresa(request, incidencia.empleado.empresa_id)
     empleado = incidencia.empleado
     empresa = getattr(empleado, "empresa", None)
+    hoy = date.today()  # noqa: DTZ011
+    est = _estilos_pdf()
+    folio = f"VAC-{incidencia.id:05d}"
 
-    buffer = io.BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=letter, topMargin=2 * cm, bottomMargin=2 * cm)
-    styles = getSampleStyleSheet()
+    # Periodo: la fecha final se recalcula con el horario del empleado (sin descansos ni festivos)
+    fin = incidencia.fecha_fin or incidencia.fecha
+    regreso = None
+    calculo = fecha_fin_vacaciones(empleado, incidencia.fecha, incidencia.dias)
+    if calculo:
+        fin = incidencia.fecha_fin or calculo["fin"]
+        regreso = calculo["regreso"] if fin == calculo["fin"] else None
+    if regreso is None:
+        regreso = _regreso_a_laborar(empleado, fin)
+
+    buffer, doc = _nuevo_pdf(f"Solicitud de vacaciones {folio}")
     story = []
+    _pdf_encabezado(story, est, empresa, folio, hoy, "SOLICITUD Y AUTORIZACIÓN DE VACACIONES",
+                    "Conforme a los artículos 76, 78, 80 y 81 de la Ley Federal del Trabajo")
+    _pdf_datos_trabajador(story, est, empleado, hoy)
 
-    _membrete(story, styles, empresa, "Solicitud de Vacaciones")
-    story.append(_datos_empleado_tabla(empleado))
-    story.append(Spacer(1, 14))
+    story.append(_seccion_titulo("Periodo solicitado", est))
+    story.append(Spacer(1, 7))
+    _pdf_cajas(story, [
+        _caja_fecha("PRIMER DÍA DE VACACIONES", incidencia.fecha, est),
+        _caja_fecha("ÚLTIMO DÍA DE VACACIONES", fin, est),
+        _caja_fecha("REGRESO A LABORAR", regreso, est),
+        _caja_numero("DÍAS DE VACACIONES", str(incidencia.dias), "días de trabajo", est),
+    ])
+    story.append(Spacer(1, 4))
+    story.append(Paragraph(
+        "Los días de vacaciones se cuentan en días de trabajo: no incluyen los descansos del trabajador "
+        "ni los días de descanso obligatorio (art. 74 LFT).", est["chico"]))
+    story.append(Spacer(1, 7))
 
-    filas_periodo = [
-        ["Del:", _fecha_larga(incidencia.fecha)],
-        ["Al:", _fecha_larga(incidencia.fecha_fin or incidencia.fecha)],
-        ["Total de dias:", str(incidencia.dias)],
-    ]
-    t_periodo = Table(filas_periodo, colWidths=[4.5 * cm, 11 * cm])
-    t_periodo.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, -1), GRIS_CLARO),
-        ("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"),
-        ("FONTSIZE", (0, 0), (-1, -1), 11),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
-        ("TOPPADDING", (0, 0), (-1, -1), 7),
-        ("LEFTPADDING", (0, 0), (-1, -1), 10),
-    ]))
-    story.append(t_periodo)
-    story.append(Spacer(1, 16))
+    story.append(_seccion_titulo("Derecho vacacional del periodo", est))
+    story.append(Spacer(1, 6))
+    s = saldo_vacaciones(empleado, incidencia.fecha)
+    if s["estado"] in ("sin_fecha", "sin_derecho"):
+        texto = ("No se cuenta con la fecha de ingreso del trabajador para calcular su derecho." if s["estado"] == "sin_fecha"
+                 else f"El trabajador aún no cumple 1 año de servicio (lo cumple el {_fecha_larga(s['proximo'])}).")
+        story.append(Paragraph(texto, est["normal"]))
+    else:
+        anteriores = max(s["tomados"] - (incidencia.dias or 0), 0)
+        restante = s["derecho"] - anteriores - (incidencia.dias or 0)
+        fin_periodo = s["periodo_fin"] - timedelta(days=1)
+        enc = [Paragraph(x, est["gran_et"]) for x in (
+            "AÑOS DE SERVICIO", "DÍAS QUE CORRESPONDEN", "DISFRUTADOS ANTES", "ESTA SOLICITUD", "SALDO RESTANTE")]
+        vals = [Paragraph(str(x), est["gran_val"]) for x in (
+            s["anios"], s["derecho"], anteriores, incidencia.dias, restante)]
+        t = Table([enc, vals], colWidths=[3.5 * cm] * 5)
+        t.setStyle(TableStyle([
+            ("BOX", (0, 0), (-1, -1), 0.6, LINEA), ("INNERGRID", (0, 0), (-1, -1), 0.4, LINEA),
+            ("BACKGROUND", (0, 0), (-1, 0), GRIS_CLARO),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+        ]))
+        story.append(t)
+        story.append(Spacer(1, 4))
+        nota = f"Periodo de servicio: del {_fecha_larga(s['periodo_inicio'])} al {_fecha_larga(fin_periodo)}."
+        if restante < 0:
+            nota += f" <b>Esta solicitud excede su saldo por {-restante} día(s); requiere autorización expresa.</b>"
+        story.append(Paragraph(nota, est["chico"]))
+    story.append(Spacer(1, 7))
 
-    if incidencia.descripcion:
-        story.append(Paragraph("<b>Observaciones:</b>", styles["Normal"]))
-        story.append(Paragraph(incidencia.descripcion, styles["Normal"]))
-        story.append(Spacer(1, 16))
+    story.append(_seccion_titulo("Prima vacacional", est))
+    story.append(Spacer(1, 5))
+    story.append(Paragraph(
+        "El trabajador tiene derecho a una prima vacacional no menor al 25% del salario que le corresponde "
+        "durante el periodo de vacaciones (art. 80 LFT). Su cálculo y pago se registran en la nómina.", est["normal"]))
+    story.append(Spacer(1, 7))
 
-    story.append(Spacer(1, 30))
-    story.append(_bloque_firmas("Firma del empleado", "Firma del jefe directo / RH"))
-
-    doc.build(story)
-    buffer.seek(0)
-    response = HttpResponse(buffer, content_type="application/pdf")
-    response["Content-Disposition"] = f'attachment; filename="solicitud_vacaciones_{empleado.nombre.replace(" ", "_")}.pdf"'
-    return response
+    _pdf_recuadro(story, est, "Observaciones", incidencia.descripcion)
+    _pdf_cierre(
+        story, est, empleado,
+        "El trabajador solicita disfrutar el periodo de vacaciones indicado y el patrón lo autoriza en los términos "
+        "anteriores. Este documento sirve como constancia del periodo vacacional (art. 81 LFT).",
+        ("Firma del trabajador<br/>Solicita", "Jefe directo<br/>Visto bueno", "Recursos Humanos / Patrón<br/>Autoriza"))
+    _pdf_construir(doc, story, folio, hoy)
+    return _pdf_respuesta(buffer, "solicitud_vacaciones", empleado)
 
 
 # ============================================================
@@ -476,44 +766,37 @@ def generar_solicitud_permiso_pdf(request, incidencia_id):
     _verificar_empresa(request, incidencia.empleado.empresa_id)
     empleado = incidencia.empleado
     empresa = getattr(empleado, "empresa", None)
+    hoy = date.today()  # noqa: DTZ011
+    est = _estilos_pdf()
+    folio = f"PER-{incidencia.id:05d}"
+    fin = incidencia.fecha_fin or incidencia.fecha
+    regreso = _regreso_a_laborar(empleado, fin)
 
-    buffer = io.BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=letter, topMargin=2 * cm, bottomMargin=2 * cm)
-    styles = getSampleStyleSheet()
+    buffer, doc = _nuevo_pdf(f"Solicitud de permiso {folio}")
     story = []
+    _pdf_encabezado(story, est, empresa, folio, hoy, "SOLICITUD Y AUTORIZACIÓN DE PERMISO",
+                    "Permiso para ausentarse del centro de trabajo")
+    _pdf_datos_trabajador(story, est, empleado, hoy)
 
-    _membrete(story, styles, empresa, "Solicitud de Permiso")
-    story.append(_datos_empleado_tabla(empleado))
-    story.append(Spacer(1, 14))
+    story.append(_seccion_titulo("Periodo del permiso", est))
+    story.append(Spacer(1, 7))
+    _pdf_cajas(story, [
+        _caja_fecha("PRIMER DÍA DEL PERMISO", incidencia.fecha, est),
+        _caja_fecha("ÚLTIMO DÍA DEL PERMISO", fin, est),
+        _caja_fecha("REGRESO A LABORAR", regreso, est),
+        _caja_numero("DÍAS DE PERMISO", str(incidencia.dias), "días", est),
+    ])
+    story.append(Spacer(1, 10))
 
-    filas_periodo = [
-        ["Del:", _fecha_larga(incidencia.fecha)],
-        ["Al:", _fecha_larga(incidencia.fecha_fin or incidencia.fecha)],
-        ["Total de dias:", str(incidencia.dias)],
-    ]
-    t_periodo = Table(filas_periodo, colWidths=[4.5 * cm, 11 * cm])
-    t_periodo.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, -1), GRIS_CLARO),
-        ("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"),
-        ("FONTSIZE", (0, 0), (-1, -1), 11),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
-        ("TOPPADDING", (0, 0), (-1, -1), 7),
-        ("LEFTPADDING", (0, 0), (-1, -1), 10),
-    ]))
-    story.append(t_periodo)
-    story.append(Spacer(1, 16))
-
-    story.append(Paragraph("<b>Motivo del permiso:</b>", styles["Normal"]))
-    story.append(Paragraph(incidencia.descripcion or "—", styles["Normal"]))
-    story.append(Spacer(1, 30))
-
-    story.append(_bloque_firmas("Firma del empleado", "Firma del jefe directo / RH"))
-
-    doc.build(story)
-    buffer.seek(0)
-    response = HttpResponse(buffer, content_type="application/pdf")
-    response["Content-Disposition"] = f'attachment; filename="solicitud_permiso_{empleado.nombre.replace(" ", "_")}.pdf"'
-    return response
+    _pdf_recuadro(story, est, "Motivo del permiso", incidencia.descripcion)
+    _pdf_cierre(
+        story, est, empleado,
+        "El trabajador solicita el permiso descrito y el patrón resuelve sobre él conforme a lo que se indica abajo.",
+        ("Firma del trabajador<br/>Solicita", "Jefe directo<br/>Visto bueno", "Recursos Humanos / Patrón<br/>Autoriza"),
+        extra_lineas=("Resolución:&nbsp;&nbsp; [&nbsp;&nbsp;&nbsp;] Autorizado&nbsp;&nbsp;&nbsp;&nbsp; [&nbsp;&nbsp;&nbsp;] No autorizado"
+                      "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Con goce de sueldo:&nbsp;&nbsp; [&nbsp;&nbsp;&nbsp;] Sí&nbsp;&nbsp;&nbsp; [&nbsp;&nbsp;&nbsp;] No",))
+    _pdf_construir(doc, story, folio, hoy)
+    return _pdf_respuesta(buffer, "solicitud_permiso", empleado)
 
 
 # ============================================================
@@ -525,55 +808,52 @@ def generar_solicitud_prestamo_pdf(request, solicitud_id):
     _verificar_empresa(request, solicitud.empleado.empresa_id)
     empleado = solicitud.empleado
     empresa = getattr(empleado, "empresa", None)
+    hoy = date.today()  # noqa: DTZ011
+    est = _estilos_pdf()
+    folio = f"PRE-{solicitud.id:05d}"
 
-    buffer = io.BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=letter, topMargin=2 * cm, bottomMargin=2 * cm)
-    styles = getSampleStyleSheet()
+    buffer, doc = _nuevo_pdf(f"Solicitud de préstamo {folio}")
     story = []
+    _pdf_encabezado(story, est, empresa, folio, hoy, "SOLICITUD Y AUTORIZACIÓN DE PRÉSTAMO",
+                    "Préstamo al trabajador con descuento en nómina")
+    _pdf_datos_trabajador(story, est, empleado, hoy)
 
-    _membrete(story, styles, empresa, "Solicitud de Préstamo")
-    story.append(_datos_empleado_tabla(empleado))
-    story.append(Spacer(1, 14))
+    story.append(_seccion_titulo("Condiciones del préstamo", est))
+    story.append(Spacer(1, 7))
+    parcialidad = f"${solicitud.monto_parcialidad:,.2f}" if solicitud.monto_parcialidad else "—"
+    primer = (solicitud.fecha_primer_descuento
+              and f"{solicitud.fecha_primer_descuento.day} de {MESES_ES[solicitud.fecha_primer_descuento.month]}<br/>{solicitud.fecha_primer_descuento.year}")
+    _pdf_cajas(story, [
+        _caja_texto("MONTO SOLICITADO", f"${solicitud.monto:,.2f}", "pesos mexicanos", est),
+        _caja_numero("PARCIALIDADES", str(solicitud.numero_parcialidades), "descuentos", est),
+        _caja_texto("MONTO POR PARCIALIDAD", parcialidad, "por descuento", est),
+        _caja_texto("PRIMER DESCUENTO", primer or "—", DIAS_ES[solicitud.fecha_primer_descuento.weekday()] if solicitud.fecha_primer_descuento else "", est),
+    ])
+    story.append(Spacer(1, 6))
+    detalle = Table([[
+        _celda_dato("Fecha de solicitud", _fecha_larga(solicitud.fecha_solicitud), est),
+        _celda_dato("Estatus", solicitud.get_estatus_display(), est),
+    ]], colWidths=[10 * cm, 7.5 * cm])
+    detalle.setStyle(TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 2)]))
+    story.append(detalle)
+    story.append(Spacer(1, 8))
 
-    filas_prestamo = [
-        ["Monto solicitado:", f"${solicitud.monto:,.2f}"],
-        ["Número de parcialidades:", str(solicitud.numero_parcialidades)],
-        ["Monto por parcialidad:", f"${solicitud.monto_parcialidad:,.2f}" if solicitud.monto_parcialidad else "—"],
-        ["Fecha primer descuento:", _fecha_larga(solicitud.fecha_primer_descuento) if solicitud.fecha_primer_descuento else "—"],
-    ]
-    t_prestamo = Table(filas_prestamo, colWidths=[5.5 * cm, 10 * cm])
-    t_prestamo.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, -1), GRIS_CLARO),
-        ("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"),
-        ("FONTSIZE", (0, 0), (-1, -1), 11),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
-        ("TOPPADDING", (0, 0), (-1, -1), 7),
-        ("LEFTPADDING", (0, 0), (-1, -1), 10),
-    ]))
-    story.append(t_prestamo)
-    story.append(Spacer(1, 16))
+    _pdf_recuadro(story, est, "Motivo del préstamo", solicitud.motivo)
 
-    story.append(Paragraph("<b>Motivo:</b>", styles["Normal"]))
-    story.append(Paragraph(solicitud.motivo or "—", styles["Normal"]))
-    story.append(Spacer(1, 16))
-
-    texto_autorizacion = (
+    story.append(_seccion_titulo("Autorización de descuento", est))
+    story.append(Spacer(1, 5))
+    story.append(Paragraph(
         "Autorizo a la empresa a descontar de mi nómina el monto de la parcialidad indicada arriba, "
-        "en cada uno de los periodos de pago correspondientes, hasta liquidar por completo el préstamo solicitado."
-    )
-    story.append(Paragraph(texto_autorizacion, ParagraphStyle(
-        "Autorizacion", parent=styles["Normal"], fontSize=9, textColor=GRIS, spaceBefore=6,
-    )))
+        "en cada uno de los periodos de pago correspondientes, hasta liquidar por completo el préstamo solicitado.",
+        est["normal"]))
+    story.append(Spacer(1, 10))
 
-    story.append(Spacer(1, 30))
-    story.append(_bloque_firmas("Firma del empleado", "Firma del jefe directo / RH"))
-
-    doc.build(story)
-    buffer.seek(0)
-    response = HttpResponse(buffer, content_type="application/pdf")
-    response["Content-Disposition"] = f'attachment; filename="solicitud_prestamo_{empleado.nombre.replace(" ", "_")}.pdf"'
-    return response
-
+    _pdf_cierre(
+        story, est, empleado,
+        "El trabajador reconoce la deuda por el monto indicado y el patrón autoriza el préstamo en los términos anteriores.",
+        ("Firma del trabajador<br/>Solicita y autoriza el descuento", "Jefe directo<br/>Visto bueno", "Recursos Humanos / Patrón<br/>Autoriza"))
+    _pdf_construir(doc, story, folio, hoy)
+    return _pdf_respuesta(buffer, "solicitud_prestamo", empleado)
 
 
 @login_required

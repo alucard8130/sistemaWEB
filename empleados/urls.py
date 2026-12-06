@@ -42,5 +42,6 @@ urlpatterns = [
     path('horas/corregir/<int:empleado_id>/<str:fecha>/', views_horas.registro_corregir, name='registro_corregir'),
     path('horas/extra/<int:empleado_id>/<str:fecha>/', views_horas.extra_registrar, name='extra_registrar'),
     path('vacaciones/', views_vacaciones.vacaciones_saldos, name='vacaciones_saldos'),
+    path('vacaciones/fecha-fin/', views.vacaciones_fecha_fin, name='vacaciones_fecha_fin'),
 
 ]

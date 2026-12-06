@@ -1,6 +1,7 @@
 from django import forms
 
 from .models import Empleado, Incidencia, SolicitudPrestamo, Turno
+from .vacaciones import fecha_fin_vacaciones
 
 DIAS_SEMANA = [('0', 'Lunes'), ('1', 'Martes'), ('2', 'Miércoles'), ('3', 'Jueves'), ('4', 'Viernes'), ('5', 'Sábado'), ('6', 'Domingo')]
 
@@ -111,6 +112,16 @@ class IncidenciaForm(forms.ModelForm):
         numero_incapacidad = cleaned_data.get('numero_incapacidad_imss')
         if tipo == 'incapacidad' and not numero_incapacidad:
             self.add_error('numero_incapacidad_imss', 'Este campo es obligatorio para incidencias de incapacidad.')
+        if tipo == 'vacaciones':
+            # La fecha final no se captura: se calcula con la fecha inicial y los dias, sin contar
+            # los descansos ni los festivos del empleado.
+            empleado = cleaned_data.get('empleado')
+            fecha = cleaned_data.get('fecha')
+            dias = cleaned_data.get('dias')
+            if dias is not None and dias < 1:
+                self.add_error('dias', 'Captura al menos 1 día de vacaciones.')
+            elif empleado and fecha and dias:
+                cleaned_data['fecha_fin'] = fecha_fin_vacaciones(empleado, fecha, dias)['fin']
         return cleaned_data
 
 

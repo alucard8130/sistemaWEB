@@ -11,7 +11,7 @@ años anteriores a la fecha en que se empezó a usar el sistema no se reconstruy
 import calendar
 import datetime as dt
 
-from .models import Incidencia
+from .models import AsignacionTurno, Incidencia
 
 MESES_PARA_OTORGARLAS = 6
 
@@ -75,3 +75,48 @@ def saldo_vacaciones(empleado, hoy=None):
         'saldo': saldo, 'periodo_inicio': inicio, 'periodo_fin': fin, 'limite': limite,
         'proximo': fin, 'proximo_derecho': dias_por_antiguedad(anios + 1),
     }
+
+
+def fecha_fin_vacaciones(empleado, inicio, dias):
+    """Ultimo dia de vacaciones al contar `dias` DIAS DE TRABAJO a partir de `inicio`.
+
+    No se cuentan los descansos del empleado (semanales o de su calendario) ni los festivos
+    oficiales, porque no son dias de vacaciones. Devuelve un diccionario con:
+      fin      -- fecha del ultimo dia de vacaciones
+      regreso  -- primer dia que le toca volver a trabajar
+      metodo   -- 'laborales', o 'naturales' si no se pudo leer su horario (rotativo sin calendario,
+                  sin dias laborales marcados): entonces se cuentan dias corridos
+    """
+    from .horarios import horario_esperado
+
+    dias = int(dias or 0)
+    if dias < 1:
+        return None
+    limite = inicio + dt.timedelta(days=dias * 7 + 60)
+    asignaciones = {
+        a.fecha: a for a in AsignacionTurno.objects.filter(
+            empleado=empleado, fecha__gte=inicio, fecha__lte=limite).select_related('turno')
+    }
+    contados = 0
+    fin = None
+    dia = inicio
+    while dia <= limite:
+        if horario_esperado(empleado, dia, asignaciones) is not None:
+            contados += 1
+            if contados == dias:
+                fin = dia
+                break
+        dia += dt.timedelta(days=1)
+
+    if fin is None:
+        fin = inicio + dt.timedelta(days=dias - 1)
+        return {'fin': fin, 'regreso': fin + dt.timedelta(days=1), 'metodo': 'naturales'}
+
+    regreso = fin + dt.timedelta(days=1)
+    for _ in range(60):
+        if horario_esperado(empleado, regreso, asignaciones) is not None:
+            break
+        regreso += dt.timedelta(days=1)
+    else:
+        regreso = fin + dt.timedelta(days=1)
+    return {'fin': fin, 'regreso': regreso, 'metodo': 'laborales'}
