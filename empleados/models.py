@@ -381,6 +381,9 @@ class Kiosco(models.Model):
     nombre = models.CharField(max_length=60, help_text="Ej. Entrada principal")
     token = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
     activo = models.BooleanField(default=True)
+    tomar_foto = models.BooleanField(
+        default=False,
+        help_text="Toma una foto del empleado al marcar entrada y salida en este kiosco (se borra sola a los 30 dias).")
     intentos_fallidos = models.PositiveSmallIntegerField(default=0)
     bloqueado_hasta = models.DateTimeField(null=True, blank=True)
     creado_en = models.DateTimeField(auto_now_add=True)
@@ -415,3 +418,23 @@ class CredencialBiometrica(models.Model):
 
     def __str__(self):
         return f"{self.empleado} - {self.dispositivo or 'dispositivo'}"
+
+
+class FotoMarca(models.Model):
+    """Foto tomada en el kiosco al marcar entrada o salida, como evidencia para el administrador.
+    Es un dato personal: solo la ve el administrador de la empresa y se borra sola pasados DIAS_RETENCION."""
+
+    TIPOS = [('entrada', 'Entrada'), ('salida', 'Salida')]  # noqa: RUF012
+
+    empleado = models.ForeignKey(Empleado, on_delete=models.CASCADE, related_name='fotos_marca')
+    kiosco = models.ForeignKey(Kiosco, on_delete=models.SET_NULL, null=True, blank=True, related_name='fotos')
+    tipo = models.CharField(max_length=10, choices=TIPOS)
+    fecha = models.DateField()
+    imagen = models.BinaryField()
+    creada_en = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-creada_en']  # noqa: RUF012
+
+    def __str__(self):
+        return f"{self.empleado} {self.tipo} {self.fecha}"

@@ -3,8 +3,10 @@
 El PIN nunca se guarda. Se guarda una huella HMAC-SHA256 con la SECRET_KEY y la empresa, para poder
 buscar al empleado por su PIN (unico dentro de la empresa) sin poder recuperarlo. Si cambia la
 SECRET_KEY hay que regenerar los PIN."""
+import base64
 import hashlib
 import hmac
+import io
 import secrets
 from datetime import timedelta
 
@@ -12,9 +14,12 @@ from django.conf import settings
 from django.db.models import F
 from django.utils import timezone
 
-from .models import Empleado, Kiosco
+from .models import Empleado, FotoMarca, Kiosco
 
 LONGITUD_PIN = 6
+DIAS_RETENCION_FOTOS = 30
+MAX_FOTO_BASE64 = 300_000  # caracteres del data URL que manda el kiosco
+LADO_MAX_FOTO = 320
 
 
 def huella_pin(empresa_id, pin):
@@ -69,3 +74,34 @@ def registrar_fallo(kiosco):
 def registrar_acierto(kiosco):
     if kiosco.intentos_fallidos:
         Kiosco.objects.filter(pk=kiosco.pk).update(intentos_fallidos=0)
+
+
+def borrar_fotos_vencidas():
+    """Borra las fotos de mas de DIAS_RETENCION_FOTOS dias. Devuelve cuantas borro."""
+    limite = timezone.now() - timedelta(days=DIAS_RETENCION_FOTOS)
+    return FotoMarca.objects.filter(creada_en__lt=limite).delete()[0]
+
+
+def guardar_foto(kiosco, empleado, tipo, data_url):
+    """Guarda la foto del kiosco si es una imagen valida. Nunca lanza error: una foto mala o ausente no
+    debe impedir la marca. Se reencoda a JPEG pequeno (quita metadatos y acota el tamano). Devuelve la
+    FotoMarca o None."""
+    if not kiosco.tomar_foto or tipo not in ('entrada', 'salida'):
+        return None
+    if not isinstance(data_url, str) or len(data_url) > MAX_FOTO_BASE64 or not data_url.startswith('data:image/jpeg;base64,'):
+        return None
+    try:
+        from PIL import Image
+        crudo = base64.b64decode(data_url.split(',', 1)[1], validate=True)
+        imagen = Image.open(io.BytesIO(crudo))
+        imagen.verify()
+        imagen = Image.open(io.BytesIO(crudo)).convert('RGB')
+        imagen.thumbnail((LADO_MAX_FOTO, LADO_MAX_FOTO))
+        salida = io.BytesIO()
+        imagen.save(salida, format='JPEG', quality=65, optimize=True)
+        foto = FotoMarca.objects.create(
+            empleado=empleado, kiosco=kiosco, tipo=tipo, fecha=timezone.localdate(), imagen=salida.getvalue())
+        borrar_fotos_vencidas()
+        return foto
+    except Exception:  # noqa: BLE001 - una foto invalida nunca debe impedir la marca
+        return None

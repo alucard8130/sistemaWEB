@@ -7,7 +7,8 @@ import uuid
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import Http404, JsonResponse
+from django.core.paginator import Paginator
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -18,8 +19,8 @@ from empresas.context_processors import empresa_actual
 from empresas.decorators import premium_requerido
 
 from .horarios import fecha_de_jornada, registro_abierto
-from .kiosco import empleado_por_pin, generar_pin, registrar_acierto, registrar_fallo
-from .models import Empleado, Kiosco, RegistroAsistencia
+from .kiosco import DIAS_RETENCION_FOTOS, empleado_por_pin, generar_pin, guardar_foto, registrar_acierto, registrar_fallo
+from .models import Empleado, FotoMarca, Kiosco, RegistroAsistencia
 
 ACCIONES = {
     'entrada': va._marcar_entrada,
@@ -54,7 +55,7 @@ def _estado(empleado):
 @never_cache
 def kiosco_pantalla(request, token):
     kiosco = _kiosco_publico(token)
-    return render(request, 'empleados/kiosco.html', {'kiosco': kiosco})
+    return render(request, 'empleados/kiosco.html', {'kiosco': kiosco, 'dias_retencion': DIAS_RETENCION_FOTOS})
 
 
 def _validar_pin(request, kiosco):
@@ -97,7 +98,10 @@ def kiosco_marcar(request, token):
     accion = ACCIONES.get(data.get('tipo'))
     if accion is None:
         return JsonResponse({'error': 'Acción inválida.'}, status=400)
-    return accion(empleado, None, None, kiosco)
+    respuesta = accion(empleado, None, None, kiosco)
+    if respuesta.status_code == 200:
+        guardar_foto(kiosco, empleado, data.get('tipo'), data.get('foto'))
+    return respuesta
 
 
 # ---------------------------------------------------------------- administracion
@@ -174,3 +178,69 @@ def empleado_pin_generar(request, pk):
         request, f"PIN de {empleado.nombre}: {pin} — entrégaselo ahora; no se vuelve a mostrar. "
                  "Si lo olvida, genera uno nuevo.")
     return redirect('empleado_lista')
+
+
+@login_required
+@premium_requerido
+@require_POST
+def kiosco_toggle_foto(request, pk):
+    kiosco = _kiosco_admin(request, pk)
+    kiosco.tomar_foto = not kiosco.tomar_foto
+    kiosco.save(update_fields=['tomar_foto'])
+    if kiosco.tomar_foto:
+        messages.success(request, f"El kiosco «{kiosco.nombre}» tomará una foto en cada entrada y salida. "
+                                  "Avisa a tus empleados y mantén actualizado tu aviso de privacidad.")
+    else:
+        messages.success(request, f"El kiosco «{kiosco.nombre}» ya no toma fotos.")
+    return redirect('kioscos_lista')
+
+
+@login_required
+@premium_requerido
+def fotos_kiosco(request):
+    """Fotos de las marcas hechas en el kiosco, para que el administrador las revise."""
+    empresa = _empresa_admin(request)
+    if empresa is None:
+        messages.warning(request, "Selecciona una empresa para ver las fotos.")
+        return redirect('empleado_lista')
+    fotos = FotoMarca.objects.filter(empleado__empresa=empresa).select_related('empleado', 'kiosco').defer('imagen')
+    empleado_id = (request.GET.get('empleado') or '').strip()
+    fecha = (request.GET.get('fecha') or '').strip()
+    if empleado_id.isdigit():
+        fotos = fotos.filter(empleado_id=int(empleado_id))
+    if fecha:
+        try:
+            fotos = fotos.filter(fecha=timezone.datetime.strptime(fecha, '%Y-%m-%d').date())
+        except ValueError:
+            fecha = ''
+    pagina = Paginator(fotos, 24).get_page(request.GET.get('page'))
+    empleados = Empleado.objects.filter(empresa=empresa).order_by('nombre')
+    return render(request, 'empleados/fotos_kiosco.html', {
+        'empresa': empresa, 'pagina': pagina, 'empleados': empleados,
+        'empleado_id': empleado_id, 'fecha': fecha, 'dias_retencion': DIAS_RETENCION_FOTOS})
+
+
+def _foto_admin(request, pk):
+    empresa = _empresa_admin(request)
+    if empresa is None:
+        raise Http404
+    return get_object_or_404(FotoMarca, pk=pk, empleado__empresa=empresa)
+
+
+@login_required
+@premium_requerido
+def foto_kiosco_imagen(request, pk):
+    foto = _foto_admin(request, pk)
+    respuesta = HttpResponse(bytes(foto.imagen), content_type='image/jpeg')
+    respuesta['Cache-Control'] = 'private, max-age=3600'
+    return respuesta
+
+
+@login_required
+@premium_requerido
+@require_POST
+def foto_kiosco_borrar(request, pk):
+    foto = _foto_admin(request, pk)
+    foto.delete()
+    messages.success(request, "Foto eliminada.")
+    return redirect(request.META.get('HTTP_REFERER') or 'fotos_kiosco')

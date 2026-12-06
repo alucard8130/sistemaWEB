@@ -17,6 +17,8 @@
         .teclado button { font-size:1.8rem; padding:.9rem 0; border:0; border-radius:14px; background:#fff2; color:#fff; }
         .teclado button:active { background:#fff5; }
         .acciones button { width:100%; font-size:1.3rem; padding:1rem; margin-bottom:.6rem; border-radius:14px; }
+        .camara { width:84px; height:84px; border-radius:50%; object-fit:cover; transform:scaleX(-1); background:#000; margin:0 auto .6rem; display:block; }
+        .aviso-foto { font-size:.78rem; opacity:.6; margin-top:.5rem; }
         .msg { min-height:2.2rem; margin-top:.8rem; font-size:1.05rem; }
         .msg.ok { color:#7CFC9A; } .msg.error { color:#ffb3b3; }
         [hidden] { display:none !important; }
@@ -27,6 +29,8 @@
     <div class="reloj" id="reloj">--:--</div>
     <div class="fecha" id="fecha"></div>
     <div class="small mb-2" style="opacity:.7">{{ kiosco.nombre }} · {{ kiosco.empresa.nombre }}</div>
+
+    {% if kiosco.tomar_foto %}<video id="camara" class="camara" autoplay playsinline muted></video>{% endif %}
 
     <div id="paso-pin">
         <div class="pin-visor" id="visor"></div>
@@ -44,6 +48,7 @@
         </div>
     </div>
     <div class="msg" id="msg"></div>
+    {% if kiosco.tomar_foto %}<div class="aviso-foto">Al marcar entrada o salida se toma una foto para validar tu asistencia. Se conserva {{ dias_retencion }} días.</div>{% endif %}
 </div>
 {% csrf_token %}
 <script>
@@ -51,6 +56,7 @@
     const BASE = `/asistencia/kiosco/{{ kiosco.token }}`;
     const CSRF = document.querySelector('[name=csrfmiddlewaretoken]').value;
     const LONG = 6;
+    const TOMAR_FOTO = {{ kiosco.tomar_foto|yesno:"true,false" }};
     let pin = '', ocupado = false, timerInactividad = null, timerMsg = null;
     const $ = id => document.getElementById(id);
 
@@ -60,6 +66,23 @@
         $('fecha').textContent = d.toLocaleDateString('es-MX', {weekday: 'long', day: 'numeric', month: 'long'});
     }
     reloj(); setInterval(reloj, 15000);
+
+    // Camara frontal del kiosco (solo si el administrador activo la foto). Si falla, se marca sin foto.
+    let camaraLista = false;
+    if (TOMAR_FOTO && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        navigator.mediaDevices.getUserMedia({video: {facingMode: 'user', width: {ideal: 640}, height: {ideal: 480}}, audio: false})
+            .then(stream => { $('camara').srcObject = stream; camaraLista = true; })
+            .catch(() => { const c = $('camara'); if (c) c.hidden = true; });
+    }
+    function capturarFoto() {
+        const v = $('camara');
+        if (!TOMAR_FOTO || !camaraLista || !v || !v.videoWidth) return null;
+        const escala = 320 / Math.max(v.videoWidth, v.videoHeight);
+        const c = document.createElement('canvas');
+        c.width = Math.round(v.videoWidth * escala); c.height = Math.round(v.videoHeight * escala);
+        c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+        return c.toDataURL('image/jpeg', 0.65);
+    }
 
     function mensaje(texto, tipo, ms) {
         const m = $('msg'); m.textContent = texto; m.className = 'msg ' + (tipo || '');
@@ -97,7 +120,8 @@
     async function marcar(tipo) {
         if (ocupado) return; ocupado = true;
         try {
-            const {ok, data} = await post('marcar', {pin, tipo});
+            const foto = (tipo === 'entrada' || tipo === 'salida') ? capturarFoto() : null;
+            const {ok, data} = await post('marcar', {pin, tipo, foto});
             if (ok && data.ok) mensaje((data.mensaje || 'Registrado') + (data.hora ? ' · ' + data.hora : ''), 'ok', 5000);
             else mensaje(data.error || 'No se pudo registrar.', 'error', 5000);
             reiniciar();

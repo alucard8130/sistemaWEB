@@ -62,6 +62,10 @@ urlpatterns = [
     path('kioscos/', views_kiosco.kioscos_lista, name='kioscos_lista'),
     path('kioscos/<int:pk>/activar/', views_kiosco.kiosco_toggle, name='kiosco_toggle'),
     path('kioscos/<int:pk>/nuevo-link/', views_kiosco.kiosco_regenerar, name='kiosco_regenerar'),
+    path('kioscos/<int:pk>/foto/', views_kiosco.kiosco_toggle_foto, name='kiosco_toggle_foto'),
+    path('kioscos/fotos/', views_kiosco.fotos_kiosco, name='fotos_kiosco'),
+    path('kioscos/fotos/<int:pk>/imagen/', views_kiosco.foto_kiosco_imagen, name='foto_kiosco_imagen'),
+    path('kioscos/fotos/<int:pk>/borrar/', views_kiosco.foto_kiosco_borrar, name='foto_kiosco_borrar'),
     path('empleados/<int:pk>/pin/', views_kiosco.empleado_pin_generar, name='empleado_pin_generar'),
 
     # Verificacion biometrica (huella / Face ID del celular) en el checador personal
