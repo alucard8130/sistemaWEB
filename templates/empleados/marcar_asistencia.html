@@ -310,6 +310,11 @@
 
             <div class="feedback" id="feedback"></div>
         </div>
+        {% if empleado.empresa.tiene_nomina %}
+        <a href="{% url 'portal_empleado' empleado.token_asistencia %}" style="display:block;margin-top:18px;color:var(--texto-tenue);font-size:13px;text-decoration:none;">
+            Mis vacaciones, permisos y préstamos &rarr;
+        </a>
+        {% endif %}
     </div>
 
     {% csrf_token %}

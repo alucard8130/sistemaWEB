@@ -1,6 +1,6 @@
 from django.urls import path
 
-from empleados import reportes, views_asistencia, views_horas, views_turnos, views_vacaciones
+from empleados import reportes, views_asistencia, views_horas, views_portal, views_turnos, views_vacaciones
 
 from . import views
 
@@ -43,5 +43,15 @@ urlpatterns = [
     path('horas/extra/<int:empleado_id>/<str:fecha>/', views_horas.extra_registrar, name='extra_registrar'),
     path('vacaciones/', views_vacaciones.vacaciones_saldos, name='vacaciones_saldos'),
     path('vacaciones/fecha-fin/', views.vacaciones_fecha_fin, name='vacaciones_fecha_fin'),
+
+    # Portal de autoservicio del empleado (publico, con el token del checador)
+    path('portal/<uuid:token>/', views_portal.portal, name='portal_empleado'),
+    path('portal/<uuid:token>/solicitar/', views_portal.portal_solicitar, name='portal_solicitar'),
+    path('portal/<uuid:token>/prestamo/', views_portal.portal_prestamo, name='portal_prestamo'),
+    path('portal/<uuid:token>/fecha-fin/', views_portal.portal_fecha_fin, name='portal_fecha_fin'),
+    path('portal/<uuid:token>/pdf/<str:tipo>/<int:pk>/', views_portal.portal_pdf, name='portal_pdf'),
+    # Bandeja de solicitudes del portal (con login)
+    path('solicitudes-portal/', views_portal.solicitudes_portal_lista, name='solicitudes_portal_lista'),
+    path('solicitudes-portal/<int:pk>/resolver/', views_portal.solicitud_portal_resolver, name='solicitud_portal_resolver'),
 
 ]

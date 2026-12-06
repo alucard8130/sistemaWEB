@@ -679,18 +679,24 @@ def _pdf_respuesta(buffer, nombre_archivo, empleado):
 def generar_solicitud_vacaciones_pdf(request, incidencia_id):
     incidencia = get_object_or_404(Incidencia, id=incidencia_id, tipo="vacaciones")
     _verificar_empresa(request, incidencia.empleado.empresa_id)
-    empleado = incidencia.empleado
+    return pdf_vacaciones(
+        incidencia.empleado, incidencia.fecha, incidencia.fecha_fin, incidencia.dias, incidencia.descripcion,
+        f"VAC-{incidencia.id:05d}", contada=True)
+
+
+def pdf_vacaciones(empleado, fecha, fecha_fin, dias, descripcion, folio, contada=True, pendiente=False):
+    """PDF de la solicitud de vacaciones. `contada`: los dias ya estan registrados como incidencia
+    (si no, es una solicitud todavia pendiente y no se restan dos veces del saldo)."""
     empresa = getattr(empleado, "empresa", None)
     hoy = date.today()  # noqa: DTZ011
     est = _estilos_pdf()
-    folio = f"VAC-{incidencia.id:05d}"
 
     # Periodo: la fecha final se recalcula con el horario del empleado (sin descansos ni festivos)
-    fin = incidencia.fecha_fin or incidencia.fecha
+    fin = fecha_fin or fecha
     regreso = None
-    calculo = fecha_fin_vacaciones(empleado, incidencia.fecha, incidencia.dias)
+    calculo = fecha_fin_vacaciones(empleado, fecha, dias)
     if calculo:
-        fin = incidencia.fecha_fin or calculo["fin"]
+        fin = fecha_fin or calculo["fin"]
         regreso = calculo["regreso"] if fin == calculo["fin"] else None
     if regreso is None:
         regreso = _regreso_a_laborar(empleado, fin)
@@ -698,16 +704,17 @@ def generar_solicitud_vacaciones_pdf(request, incidencia_id):
     buffer, doc = _nuevo_pdf(f"Solicitud de vacaciones {folio}")
     story = []
     _pdf_encabezado(story, est, empresa, folio, hoy, "SOLICITUD Y AUTORIZACIÓN DE VACACIONES",
-                    "Conforme a los artículos 76, 78, 80 y 81 de la Ley Federal del Trabajo")
+                    "Conforme a los artículos 76, 78, 80 y 81 de la Ley Federal del Trabajo"
+                    + (" · Solicitud pendiente de autorización" if pendiente else ""))
     _pdf_datos_trabajador(story, est, empleado, hoy)
 
     story.append(_seccion_titulo("Periodo solicitado", est))
     story.append(Spacer(1, 7))
     _pdf_cajas(story, [
-        _caja_fecha("PRIMER DÍA DE VACACIONES", incidencia.fecha, est),
+        _caja_fecha("PRIMER DÍA DE VACACIONES", fecha, est),
         _caja_fecha("ÚLTIMO DÍA DE VACACIONES", fin, est),
         _caja_fecha("REGRESO A LABORAR", regreso, est),
-        _caja_numero("DÍAS DE VACACIONES", str(incidencia.dias), "días de trabajo", est),
+        _caja_numero("DÍAS DE VACACIONES", str(dias), "días de trabajo", est),
     ])
     story.append(Spacer(1, 4))
     story.append(Paragraph(
@@ -717,19 +724,19 @@ def generar_solicitud_vacaciones_pdf(request, incidencia_id):
 
     story.append(_seccion_titulo("Derecho vacacional del periodo", est))
     story.append(Spacer(1, 6))
-    s = saldo_vacaciones(empleado, incidencia.fecha)
+    s = saldo_vacaciones(empleado, fecha)
     if s["estado"] in ("sin_fecha", "sin_derecho"):
         texto = ("No se cuenta con la fecha de ingreso del trabajador para calcular su derecho." if s["estado"] == "sin_fecha"
                  else f"El trabajador aún no cumple 1 año de servicio (lo cumple el {_fecha_larga(s['proximo'])}).")
         story.append(Paragraph(texto, est["normal"]))
     else:
-        anteriores = max(s["tomados"] - (incidencia.dias or 0), 0)
-        restante = s["derecho"] - anteriores - (incidencia.dias or 0)
+        anteriores = max(s["tomados"] - ((dias or 0) if contada else 0), 0)
+        restante = s["derecho"] - anteriores - (dias or 0)
         fin_periodo = s["periodo_fin"] - timedelta(days=1)
         enc = [Paragraph(x, est["gran_et"]) for x in (
             "AÑOS DE SERVICIO", "DÍAS QUE CORRESPONDEN", "DISFRUTADOS ANTES", "ESTA SOLICITUD", "SALDO RESTANTE")]
         vals = [Paragraph(str(x), est["gran_val"]) for x in (
-            s["anios"], s["derecho"], anteriores, incidencia.dias, restante)]
+            s["anios"], s["derecho"], anteriores, dias, restante)]
         t = Table([enc, vals], colWidths=[3.5 * cm] * 5)
         t.setStyle(TableStyle([
             ("BOX", (0, 0), (-1, -1), 0.6, LINEA), ("INNERGRID", (0, 0), (-1, -1), 0.4, LINEA),
@@ -752,7 +759,7 @@ def generar_solicitud_vacaciones_pdf(request, incidencia_id):
         "durante el periodo de vacaciones (art. 80 LFT). Su cálculo y pago se registran en la nómina.", est["normal"]))
     story.append(Spacer(1, 7))
 
-    _pdf_recuadro(story, est, "Observaciones", incidencia.descripcion)
+    _pdf_recuadro(story, est, "Observaciones", descripcion)
     _pdf_cierre(
         story, est, empleado,
         "El trabajador solicita disfrutar el periodo de vacaciones indicado y el patrón lo autoriza en los términos "
@@ -769,31 +776,35 @@ def generar_solicitud_vacaciones_pdf(request, incidencia_id):
 def generar_solicitud_permiso_pdf(request, incidencia_id):
     incidencia = get_object_or_404(Incidencia, id=incidencia_id, tipo="permiso")
     _verificar_empresa(request, incidencia.empleado.empresa_id)
-    empleado = incidencia.empleado
+    return pdf_permiso(
+        incidencia.empleado, incidencia.fecha, incidencia.fecha_fin, incidencia.dias, incidencia.descripcion,
+        f"PER-{incidencia.id:05d}")
+
+
+def pdf_permiso(empleado, fecha, fecha_fin, dias, descripcion, folio, pendiente=False):
     empresa = getattr(empleado, "empresa", None)
     hoy = date.today()  # noqa: DTZ011
     est = _estilos_pdf()
-    folio = f"PER-{incidencia.id:05d}"
-    fin = incidencia.fecha_fin or incidencia.fecha
+    fin = fecha_fin or fecha
     regreso = _regreso_a_laborar(empleado, fin)
 
     buffer, doc = _nuevo_pdf(f"Solicitud de permiso {folio}")
     story = []
     _pdf_encabezado(story, est, empresa, folio, hoy, "SOLICITUD Y AUTORIZACIÓN DE PERMISO",
-                    "Permiso para ausentarse del centro de trabajo")
+                    "Permiso para ausentarse del centro de trabajo" + (" · Solicitud pendiente de autorización" if pendiente else ""))
     _pdf_datos_trabajador(story, est, empleado, hoy)
 
     story.append(_seccion_titulo("Periodo del permiso", est))
     story.append(Spacer(1, 7))
     _pdf_cajas(story, [
-        _caja_fecha("PRIMER DÍA DEL PERMISO", incidencia.fecha, est),
+        _caja_fecha("PRIMER DÍA DEL PERMISO", fecha, est),
         _caja_fecha("ÚLTIMO DÍA DEL PERMISO", fin, est),
         _caja_fecha("REGRESO A LABORAR", regreso, est),
-        _caja_numero("DÍAS DE PERMISO", str(incidencia.dias), "días", est),
+        _caja_numero("DÍAS DE PERMISO", str(dias), "días", est),
     ])
     story.append(Spacer(1, 10))
 
-    _pdf_recuadro(story, est, "Motivo del permiso", incidencia.descripcion)
+    _pdf_recuadro(story, est, "Motivo del permiso", descripcion)
     _pdf_cierre(
         story, est, empleado,
         "El trabajador solicita el permiso descrito y el patrón resuelve sobre él conforme a lo que se indica abajo.",
@@ -811,6 +822,10 @@ def generar_solicitud_permiso_pdf(request, incidencia_id):
 def generar_solicitud_prestamo_pdf(request, solicitud_id):
     solicitud = get_object_or_404(SolicitudPrestamo, id=solicitud_id)
     _verificar_empresa(request, solicitud.empleado.empresa_id)
+    return pdf_prestamo(solicitud)
+
+
+def pdf_prestamo(solicitud):
     empleado = solicitud.empleado
     empresa = getattr(empleado, "empresa", None)
     hoy = date.today()  # noqa: DTZ011

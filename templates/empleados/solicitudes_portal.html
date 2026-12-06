@@ -1,0 +1,74 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Solicitudes de empleados — GESAC</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/style.css' %}">
+<style>
+ body { font-family:'Rubik',sans-serif; background:#f0f4f9; }
+ .in-header { background:linear-gradient(135deg,#1f3a5f,#2f6db5); color:#fff; border-radius:16px; padding:22px 28px; margin-bottom:20px; }
+ .caja { background:#fff; border-radius:14px; padding:16px 20px; box-shadow:0 2px 12px rgba(0,0,0,.06); margin-bottom:16px; }
+ .pildora { border-radius:20px; padding:2px 10px; font-size:.75rem; font-weight:600; }
+ .estatus-pendiente { background:#fff3cd; color:#7a5b00; } .estatus-aprobada { background:#d1f2e0; color:#0b5d33; } .estatus-rechazada { background:#f8d7da; color:#842029; }
+</style>
+</head>
+<body>
+{% include 'navbar.html' %}
+{% include 'loading_overlay.html' %}
+{% for message in messages %}
+<div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible container mt-3">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+{% endfor %}
+<div class="container-fluid mt-3 px-3 pb-5">
+  <div class="in-header">
+    <div class="fs-5 fw-bold"><i class="bi bi-inbox me-2"></i>Solicitudes de empleados</div>
+    <div class="small" style="opacity:.85">Vacaciones y permisos pedidos desde el portal del empleado. Al aprobar se registran como incidencia.</div>
+  </div>
+  {% if prestamos_pendientes %}
+  <div class="alert alert-warning d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-cash-coin me-1"></i>Hay {{ prestamos_pendientes }} solicitud(es) de préstamo pendientes desde el portal.</span>
+    <a class="btn btn-sm btn-warning" href="{% url 'solicitudes_prestamo_lista' %}?estatus=pendiente">Revisar préstamos</a>
+  </div>
+  {% endif %}
+  <div class="caja">
+    <form method="get" class="d-flex gap-2 align-items-end flex-wrap">
+      <div><label class="form-label small fw-bold text-muted mb-1">Estatus</label>
+        <select name="estatus" class="form-select form-select-sm" onchange="this.form.submit()">
+          <option value="todas" {% if not estatus %}selected{% endif %}>Todas</option>
+          {% for v, e in estatus_choices %}<option value="{{ v }}" {% if estatus == v %}selected{% endif %}>{{ e }}</option>{% endfor %}
+        </select></div>
+    </form>
+  </div>
+  <div class="caja p-0"><div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Empleado</th><th>Tipo</th><th>Periodo</th><th class="text-center">Días</th><th>Motivo</th><th>Estatus</th><th style="min-width:260px">Acción</th></tr></thead>
+    <tbody>
+    {% for s in solicitudes %}
+    <tr>
+      <td><strong>{{ s.empleado.nombre }}</strong><div class="small text-muted">{{ s.creada_en|date:"d/m/Y H:i" }}</div></td>
+      <td>{{ s.get_tipo_display }}</td>
+      <td>{{ s.fecha|date:"d/m/Y" }}{% if s.fecha_fin and s.fecha_fin != s.fecha %} al {{ s.fecha_fin|date:"d/m/Y" }}{% endif %}</td>
+      <td class="text-center">{{ s.dias }}</td>
+      <td>{{ s.motivo|default:"—"|truncatechars:50 }}</td>
+      <td><span class="pildora estatus-{{ s.estatus }}">{{ s.get_estatus_display }}</span>{% if s.comentario_respuesta %}<div class="small text-muted">{{ s.comentario_respuesta }}</div>{% endif %}</td>
+      <td>
+        {% if s.estatus == 'pendiente' %}
+        <form method="post" action="{% url 'solicitud_portal_resolver' s.pk %}" class="d-flex gap-1">{% csrf_token %}
+          <input name="comentario" class="form-control form-control-sm" placeholder="Comentario (opcional)" maxlength="300">
+          <button name="accion" value="aprobar" class="btn btn-sm btn-success" title="Aprobar"><i class="bi bi-check-lg"></i></button>
+          <button name="accion" value="rechazar" class="btn btn-sm btn-outline-danger" title="Rechazar"><i class="bi bi-x-lg"></i></button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="7" class="text-center text-muted py-4"><i class="bi bi-inbox d-block fs-2"></i>No hay solicitudes.</td></tr>
+    {% endfor %}
+    </tbody></table></div></div>
+</div>
+{% include 'tool_bar.html' %}
+<script src="{% static 'js/script.js' %}"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

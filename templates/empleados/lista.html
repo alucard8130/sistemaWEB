@@ -111,6 +111,21 @@
                             >
                                 <i class="bi bi-whatsapp"></i>
                             </a>
+                            {% if empresa.tiene_nomina %}
+                            <a
+                                class="btn-asistencia btn-whatsapp{% if not empleado.telefono %} disabled{% endif %}"
+                                href="#"
+                                title="{% if empleado.telefono %}Enviar link del portal (vacaciones, permisos, préstamos){% else %}Sin teléfono registrado{% endif %}"
+                                data-telefono="{{ empleado.telefono|default:'' }}"
+                                data-nombre="{{ empleado.nombre }}"
+                                data-empresa="{{ empleado.empresa.nombre }}"
+                                data-tipo="portal"
+                                data-url="{{ request.scheme }}://{{ request.get_host }}{{ empleado.url_portal }}"
+                                onclick="enviarPorWhatsapp(this); return false;"
+                            >
+                                <i class="bi bi-person-badge"></i>
+                            </a>
+                            {% endif %}
                             {% else %}
                             <span class="text-muted" title="Función disponible solo para empresas PREMIUM">
                                 <i class="bi bi-whatsapp"></i>
@@ -196,7 +211,9 @@
             const nombre = el.dataset.nombre;
             const url = el.dataset.url;
             const numero = formatearTelefonoWhatsapp(telefono);
-            const mensaje = `Hola ${nombre}, este es tu link para registrar tu asistencia en ${el.dataset.empresa} :\n${url}`;
+            const mensaje = el.dataset.tipo === 'portal'
+                ? `Hola ${nombre}, este es tu portal en ${el.dataset.empresa} para ver tus vacaciones y solicitar vacaciones, permisos o préstamos. Es personal, no lo compartas:\n${url}`
+                : `Hola ${nombre}, este es tu link para registrar tu asistencia en ${el.dataset.empresa} :\n${url}`;
 
             window.open(`https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`, '_blank');
         }

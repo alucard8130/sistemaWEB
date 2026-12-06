@@ -166,6 +166,22 @@ def _generar_alertas_automaticas(request):
                 'icono': 'calendar3',
                 'color': '#8A6D00',
             }) 
+
+    # Solicitudes que los empleados hicieron desde su portal y esperan respuesta
+    if empresa and getattr(empresa, 'tiene_nomina', False):
+        from empleados.models import SolicitudEmpleado, SolicitudPrestamo
+        pendientes = SolicitudEmpleado.objects.filter(
+            empleado__empresa=empresa, estatus='pendiente').count()
+        pendientes += SolicitudPrestamo.objects.filter(
+            empleado__empresa=empresa, estatus='pendiente', desde_portal=True).count()
+        if pendientes:
+            alertas.append({
+                'titulo': f'{pendientes} solicitud(es) de empleados por autorizar',
+                'mensaje': 'Tus empleados pidieron vacaciones, permisos o préstamos desde su portal.',
+                'url': reverse('solicitudes_portal_lista'),
+                'icono': 'inbox-fill',
+                'color': '#8A6D00',
+            })
  
     return alertas
 

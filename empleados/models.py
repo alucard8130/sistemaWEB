@@ -126,6 +126,12 @@ class Empleado(models.Model):
         """Ruta relativa del link único para marcar asistencia (sin dominio)."""
         from django.urls import reverse
         return reverse('marcar_asistencia', kwargs={'token': self.token_asistencia})
+
+    @property
+    def url_portal(self):
+        """Ruta relativa del portal de autoservicio (mismo token que el checador)."""
+        from django.urls import reverse
+        return reverse('portal_empleado', kwargs={'token': self.token_asistencia})
     
 
 #modulo inicidencias
@@ -278,6 +284,7 @@ class SolicitudPrestamo(models.Model):
     estatus = models.CharField(max_length=20, choices=ESTATUS_CHOICES, default='pendiente')
     registrado_por = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
     fecha_registro = models.DateTimeField(auto_now_add=True)
+    desde_portal = models.BooleanField(default=False, help_text="Solicitada por el empleado desde su portal")
 
     class Meta:
         ordering = ['-fecha_solicitud']  # noqa: RUF012
@@ -320,3 +327,38 @@ class CorreccionAsistencia(models.Model):
 
     def __str__(self):
         return f"{self.empleado.nombre} {self.fecha} — {self.get_campo_display()}"
+
+
+class SolicitudEmpleado(models.Model):
+    """Solicitud de vacaciones o permiso hecha por el empleado desde su portal.
+    No cuenta como incidencia hasta que la empresa la aprueba: al aprobar se crea
+    la Incidencia correspondiente y queda ligada aqui."""
+
+    TIPO_CHOICES = [  # noqa: RUF012
+        ('vacaciones', 'Vacaciones'),
+        ('permiso', 'Permiso'),
+    ]
+    ESTATUS_CHOICES = [  # noqa: RUF012
+        ('pendiente', 'Pendiente'),
+        ('aprobada', 'Aprobada'),
+        ('rechazada', 'Rechazada'),
+    ]
+
+    empleado = models.ForeignKey(Empleado, on_delete=models.CASCADE, related_name='solicitudes_portal')
+    tipo = models.CharField(max_length=12, choices=TIPO_CHOICES)
+    fecha = models.DateField(help_text="Primer dia solicitado")
+    dias = models.PositiveIntegerField(default=1)
+    fecha_fin = models.DateField(null=True, blank=True)
+    motivo = models.TextField(blank=True)
+    estatus = models.CharField(max_length=12, choices=ESTATUS_CHOICES, default='pendiente')
+    comentario_respuesta = models.TextField(blank=True)
+    resuelta_por = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+    fecha_resolucion = models.DateTimeField(null=True, blank=True)
+    incidencia = models.ForeignKey(Incidencia, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    creada_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-creada_en', '-id']  # noqa: RUF012
+
+    def __str__(self):
+        return f"{self.empleado.nombre} — {self.get_tipo_display()} {self.fecha} ({self.get_estatus_display()})"
