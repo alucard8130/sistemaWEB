@@ -42,6 +42,11 @@ class Empresa(models.Model):
         help_text="Módulo de Nómina contratado por separado. Solo aplica a empresas de Campus (escuela); "
                   "en condominios la nómina sigue ligada a la versión premium.",
     )
+    modulo_tutoria = models.BooleanField(
+        default=False,
+        help_text="Tutor de matemáticas con IA para alumnos. Solo aplica a empresas de Campus (escuela); "
+                  "se activa a mano (cobro por transferencia).",
+    )
     # --- Ubicación para validar asistencia por GPS ---
     lat_oficina = models.DecimalField(max_digits=30, decimal_places=20, null=True, blank=True,help_text="Latitud de la oficina/caseta donde se debe marcar asistencia")
     lng_oficina = models.DecimalField(max_digits=30, decimal_places=20, null=True, blank=True,help_text="Longitud de la oficina/caseta donde se debe marcar asistencia")
@@ -109,6 +114,11 @@ class Empresa(models.Model):
         if self.segmento == 'escuela':
             return bool(self.modulo_nomina)
         return bool(self.es_premium)
+
+    @property
+    def tiene_tutoria(self):
+        """Acceso al tutor con IA: solo Campus (escuela) y con el modulo activado."""
+        return self.segmento == 'escuela' and bool(self.modulo_tutoria)
 
     def __str__(self):
         return self.nombre

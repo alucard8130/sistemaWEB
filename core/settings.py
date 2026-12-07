@@ -74,6 +74,7 @@ INSTALLED_APPS = [
     "arrendamientos",
     "escuelas",
     "leasing",
+    "tutoria",
 ]
 
 

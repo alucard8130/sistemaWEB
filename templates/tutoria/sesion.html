@@ -1,0 +1,86 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sesión — Tutor IA</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <style>
+        body { font-family: 'Rubik', sans-serif; background: #f0f4f9; }
+        .tu-header { background: linear-gradient(135deg, #0F5132 0%, #146C43 60%, #D9812C 100%); color: #fff; border-radius: 16px; padding: 20px 26px; margin-bottom: 20px; }
+        .tu-card { background: #fff; border-radius: 14px; box-shadow: 0 2px 12px rgba(0,0,0,.06); padding: 20px; }
+        .chat { height: 55vh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 8px; }
+        .burbuja { max-width: 80%; padding: 10px 14px; border-radius: 14px; white-space: pre-wrap; }
+        .burbuja.tutor { background: #E6F7ED; align-self: flex-start; }
+        .burbuja.alumno { background: #EAF0FF; align-self: flex-end; }
+    </style>
+</head>
+<body>
+    {% include 'navbar.html' %}
+    <div class="container py-4">
+        <div class="tu-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <h1 class="h5 mb-1">{{ sesion.tema.nombre }}</h1>
+                <div class="small opacity-75">{{ sesion.tema.get_grado_display }}</div>
+            </div>
+            <form method="post" action="{% url 'tutoria_cerrar' sesion.pk %}">
+                {% csrf_token %}
+                <button class="btn btn-light btn-sm">Terminar sesión</button>
+            </form>
+        </div>
+        <div class="tu-card">
+            <div id="chat" class="chat">
+                {% for m in mensajes %}<div class="burbuja {{ m.rol }}">{{ m.contenido }}</div>{% endfor %}
+            </div>
+            <div id="logro" class="alert alert-success mt-3 {% if sesion.estado != 'dominado' %}d-none{% endif %}">
+                <i class="bi bi-trophy"></i> ¡Tema dominado! Muy buen trabajo.
+            </div>
+            <form id="form" class="d-flex gap-2 mt-3" autocomplete="off">
+                <input id="texto" class="form-control" maxlength="{{ max_largo }}" placeholder="Escribe tu respuesta…" required>
+                <button id="enviar" class="btn btn-success"><i class="bi bi-send"></i></button>
+            </form>
+        </div>
+    </div>
+    <script>
+        const chat = document.getElementById('chat');
+        const form = document.getElementById('form');
+        const texto = document.getElementById('texto');
+        const enviar = document.getElementById('enviar');
+        const csrf = '{{ csrf_token }}';
+        function agregar(rol, contenido) {
+            const d = document.createElement('div');
+            d.className = 'burbuja ' + rol;
+            d.textContent = contenido;   // textContent: nunca interpreta HTML
+            chat.appendChild(d);
+            chat.scrollTop = chat.scrollHeight;
+        }
+        chat.scrollTop = chat.scrollHeight;
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const msg = texto.value.trim();
+            if (!msg) return;
+            agregar('alumno', msg);
+            texto.value = '';
+            enviar.disabled = true;
+            try {
+                const r = await fetch("{% url 'tutoria_mensaje' sesion.pk %}", {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf},
+                    body: JSON.stringify({mensaje: msg}),
+                });
+                const data = await r.json();
+                agregar('tutor', data.respuesta || data.error || 'Intenta de nuevo.');
+                if (data.dominado) document.getElementById('logro').classList.remove('d-none');
+            } catch (err) {
+                agregar('tutor', 'No pude conectarme. Revisa tu internet e intenta de nuevo.');
+            }
+            enviar.disabled = false;
+            texto.focus();
+        });
+    </script>
+</body>
+</html>
