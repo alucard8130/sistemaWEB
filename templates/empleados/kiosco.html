@@ -112,8 +112,15 @@
             if (!ok) { pin = ''; pintar(); mensaje(data.error || 'PIN incorrecto.', 'error', 4000); return; }
             $('saludo').textContent = 'Hola, ' + data.nombre;
             document.querySelectorAll('.acciones [data-tipo]').forEach(b => { b.hidden = !data.estado[b.dataset.tipo]; });
-            if (data.estado.completo && !data.estado.salida) mensaje('Ya registraste tu jornada de hoy.', '', 0);
-            $('paso-pin').hidden = true; $('paso-acciones').hidden = false; mensaje(''); vigilar();
+            $('paso-pin').hidden = true; $('paso-acciones').hidden = false; mensaje('');
+            const hayAcciones = [...document.querySelectorAll('.acciones [data-tipo]')].some(b => !b.hidden);
+            if (hayAcciones) { vigilar(); }
+            else {
+                // Jornada ya completa: avisa y vuelve solo al teclado (antes se quedaba sin botones y sin mensaje)
+                mensaje('Ya registraste tu jornada de hoy.', 'ok', 0);
+                clearTimeout(timerInactividad);
+                timerInactividad = setTimeout(() => { reiniciar(); mensaje(''); }, 4000);
+            }
         } finally { ocupado = false; }
     }
 
