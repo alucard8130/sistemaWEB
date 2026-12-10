@@ -364,6 +364,40 @@ if (premiumBtn) {
         </div>
     </div>
 
+    <!-- ENCUESTA DE USO (enlace a devsoftheron.com.mx/encuesta; se puede ocultar) -->
+    {% if empresa.estado == "activa" and empresa.segmento == "habitacional" or empresa.estado == "activa" and empresa.segmento == "comercial" %}
+    {% if not request.user.is_superuser %}
+    <div id="aviso-encuesta" class="alert alert-info d-none align-items-center justify-content-between flex-wrap gap-2 mb-3" role="alert" style="border-radius:12px;">
+        <div>
+            <i class="bi bi-chat-heart-fill me-2"></i>
+            <strong>Cuéntanos cómo usas GESAC.</strong>
+            Son 7 preguntas, 2 minutos, y nos ayudan a mejorar el sistema para ti.
+        </div>
+        <div class="d-flex gap-2">
+            <a id="aviso-encuesta-ir" href="https://www.devsoftheron.com.mx/encuesta?empresa={{ empresa.nombre|urlencode }}" target="_blank" rel="noopener" class="btn btn-sm btn-primary">Responder encuesta</a>
+            <button type="button" id="aviso-encuesta-no" class="btn btn-sm btn-outline-secondary">Ahora no</button>
+        </div>
+    </div>
+    <script>
+    (function () {
+        var caja = document.getElementById('aviso-encuesta');
+        if (!caja) return;
+        var CLAVE = 'gesac_encuesta_uso_v1';
+        var DIA = 86400000;
+        function guardar(dias) {
+            try { localStorage.setItem(CLAVE, String(Date.now() + dias * DIA)); } catch (e) {}
+            caja.classList.add('d-none'); caja.classList.remove('d-flex');
+        }
+        var hasta = 0;
+        try { hasta = parseInt(localStorage.getItem(CLAVE) || '0', 10) || 0; } catch (e) {}
+        if (Date.now() >= hasta) { caja.classList.remove('d-none'); caja.classList.add('d-flex'); }
+        document.getElementById('aviso-encuesta-no').addEventListener('click', function () { guardar(14); });
+        document.getElementById('aviso-encuesta-ir').addEventListener('click', function () { guardar(90); });
+    })();
+    </script>
+    {% endif %}
+    {% endif %}
+
     <!-- SELECTOR DE PERIODO -->
     <form method="get" class="d-flex align-items-center flex-wrap gap-2 mb-3">
         <label class="fw-semibold small mb-0"><i class="bi bi-calendar3 me-1"></i>Periodo:</label>
