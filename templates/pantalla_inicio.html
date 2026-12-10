@@ -382,7 +382,7 @@ if (premiumBtn) {
     (function () {
         var caja = document.getElementById('aviso-encuesta');
         if (!caja) return;
-        var CLAVE = 'gesac_encuesta_uso_v1';
+        var CLAVE = 'gesac_encuesta_uso_v1_u{{ request.user.id }}_e{{ empresa.id }}';
         var DIA = 86400000;
         function guardar(dias) {
             try { localStorage.setItem(CLAVE, String(Date.now() + dias * DIA)); } catch (e) {}
