@@ -443,18 +443,20 @@ def categoria_fondo(concepto):
     return c or 'SIN CLASIFICAR'
 
 
-def numero_fondeo_efectivo(fuente, anio, mes, categoria=None):
-    """Numero del fondo de efectivo. IPC lleva un fondo por categoria y mes
-    (EFE-IPC-UNIFORMES-2026-10); Cafeteria y Colegiaturas, uno por mes."""
+def numero_fondeo_efectivo(fuente, anio=None, mes=None, categoria=None):
+    """Numero del fondo de efectivo. Es UN SOLO fondo fijo que acumula todos los
+    meses (como una caja chica normal): IPC lleva uno por categoria
+    (EFE-IPC-UNIFORMES); Cafeteria, EFE-CAFETERIA; Colegiaturas, EFE-COLEGIATURAS.
+    anio y mes ya no forman parte del numero; se conservan en la firma para no
+    romper a quien ya llama la funcion."""
     if fuente == 'ipc' and categoria:
-        sufijo = f'-{anio}-{mes:02d}'
         slug = re.sub(r'[^A-Z0-9]+', '_', norm(categoria)).strip('_')
-        maxlen = 50 - len('EFE-IPC-') - len(sufijo)
+        maxlen = 50 - len('EFE-IPC-') - len('-0000-00')  # mismo largo que cuando llevaba mes
         if len(slug) > maxlen:  # conserva unicidad al truncar
             h = hashlib.sha1(slug.encode()).hexdigest()[:4]  # noqa: S324
             slug = slug[:maxlen - 5] + '_' + h
-        return f'EFE-IPC-{slug}{sufijo}'
-    return f'EFE-{fuente.upper()}-{anio}-{mes:02d}'
+        return f'EFE-IPC-{slug}'
+    return f'EFE-{fuente.upper()}'
 
 
 def _rubro_fondo(fuente, concepto):
@@ -464,7 +466,7 @@ def _rubro_fondo(fuente, concepto):
 
 def importar_filas(*, empresa, usuario, fuente, archivo_nombre, cuenta_bancaria, parseo):
     """Crea el lote, los IngresoEscuela y suma el efectivo a los fondeos de
-    caja chica (uno por fuente y mes; en IPC, uno por rubro y mes; sin responsable). Debe llamarse dentro de
+    caja chica (un fondo fijo por fuente; en IPC, uno por categoria; sin responsable). Debe llamarse dentro de
     transaction.atomic(). Devuelve un dict-resumen."""
     from caja_chica.models import FondeoCajaChica
 
@@ -490,19 +492,20 @@ def importar_filas(*, empresa, usuario, fuente, archivo_nombre, cuenta_bancaria,
         filas=len(nuevas), filas_duplicadas=duplicadas,
     )
 
-    # Fondeos de efectivo: (anio, mes, rubro) -> {total, max_fecha}
-    # (rubro solo aplica a IPC; en las demas fuentes es None)
+    # Fondeos de efectivo: categoria -> {total, max_fecha}
+    # (la categoria solo aplica a IPC; en las demas fuentes es None). El fondo es
+    # fijo: todos los meses del archivo caen en el mismo.
     efectivo_por_mes = defaultdict(lambda: {'total': CERO, 'max_fecha': None})
     for f in nuevas:
         if es_efectivo(f['forma_pago']):
-            g = efectivo_por_mes[(f['fecha'].year, f['fecha'].month, _rubro_fondo(fuente, f['concepto']))]
+            g = efectivo_por_mes[_rubro_fondo(fuente, f['concepto'])]
             g['total'] += f['monto']
             if g['max_fecha'] is None or f['fecha'] > g['max_fecha']:
                 g['max_fecha'] = f['fecha']
 
     fondeos = {}
-    for (anio, mes, rubro_f), g in efectivo_por_mes.items():
-        numero = numero_fondeo_efectivo(fuente, anio, mes, rubro_f)
+    for rubro_f, g in efectivo_por_mes.items():
+        numero = numero_fondeo_efectivo(fuente, None, None, rubro_f)
         fondeo = (
             FondeoCajaChica.objects.select_for_update()
             .filter(empresa=empresa, numero_cheque=numero).first()
@@ -511,7 +514,7 @@ def importar_filas(*, empresa, usuario, fuente, archivo_nombre, cuenta_bancaria,
             fondeo = FondeoCajaChica.objects.create(
                 empresa=empresa, numero_cheque=numero,
                 importe_cheque=CERO, saldo=CERO,
-                fecha=datetime.date(anio, mes, 1),
+                fecha=g['max_fecha'],
                 origen='cobros_efectivo', fuente=fuente,
                 empleado_asignado=None, cuenta_bancaria=None,
             )
@@ -520,7 +523,7 @@ def importar_filas(*, empresa, usuario, fuente, archivo_nombre, cuenta_bancaria,
         if g['max_fecha'] > fondeo.fecha:
             fondeo.fecha = g['max_fecha']
         fondeo.save()
-        fondeos[(anio, mes, rubro_f)] = fondeo
+        fondeos[rubro_f] = fondeo
 
     total_ef = total_bco = CERO
     objetos = []
@@ -541,7 +544,7 @@ def importar_filas(*, empresa, usuario, fuente, archivo_nombre, cuenta_bancaria,
             origen='cobranza', fuente=fuente, es_efectivo=efvo,
             grado=f.get('grado', ''), grupo=f.get('grupo', ''),
             cuenta_bancaria=None if efvo else (f.get('cuenta') or cuenta_bancaria),
-            fondeo=fondeos.get((f['fecha'].year, f['fecha'].month, _rubro_fondo(fuente, f['concepto']))) if efvo else None,
+            fondeo=fondeos.get(_rubro_fondo(fuente, f['concepto'])) if efvo else None,
             lote=lote, clave_unica=f['clave'],
             importado_por=usuario, archivo_origen=archivo_nombre,
         ))
@@ -593,7 +596,7 @@ def fondeo_efectivo_para(empresa, fuente, fecha, categoria=None):
     no existe. Mismo criterio de numeracion que el importador. Dentro de atomic()."""
     from caja_chica.models import FondeoCajaChica
 
-    numero = numero_fondeo_efectivo(fuente, fecha.year, fecha.month, categoria)
+    numero = numero_fondeo_efectivo(fuente, None, None, categoria)
     fondeo = (
         FondeoCajaChica.objects.select_for_update()
         .filter(empresa=empresa, numero_cheque=numero).first()
@@ -601,7 +604,7 @@ def fondeo_efectivo_para(empresa, fuente, fecha, categoria=None):
     if fondeo is None:
         fondeo = FondeoCajaChica.objects.create(
             empresa=empresa, numero_cheque=numero, importe_cheque=CERO, saldo=CERO,
-            fecha=datetime.date(fecha.year, fecha.month, 1),
+            fecha=fecha,
             origen='cobros_efectivo', fuente=fuente,
             empleado_asignado=None, cuenta_bancaria=None,
         )

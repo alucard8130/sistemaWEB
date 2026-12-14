@@ -20,13 +20,31 @@
       <h2>Detalle Fondo Caja Chica</h2>
       <div class="card mb-4">
         <div class="card-body">
-          <h5 class="card-title">Cheque: {{ fondeo.numero_cheque }}</h5>
-          <p><strong>Importe:</strong> ${{ fondeo.importe_cheque|floatformat:2|intcomma }}</p>
+          <h5 class="card-title">{% if fondeo.origen == 'cobros_efectivo' %}Fondo{% else %}Cheque{% endif %}: {{ fondeo.numero_cheque }}</h5>
+          <p><strong>{% if fondeo.origen == 'cobros_efectivo' %}Total ingresado (acumulado){% else %}Importe{% endif %}:</strong> ${{ fondeo.importe_cheque|floatformat:2|intcomma }}</p>
           <p><strong>Empleado:</strong> {{ fondeo.empleado_asignado|default:"Dueño (cobros en efectivo)" }}</p>
           <p><strong>Fecha:</strong> {{ fondeo.fecha }}</p>
           <p><strong>Saldo actual:</strong> ${{ fondeo.saldo|floatformat:2|intcomma }}</p>
         </div>
       </div>
+      {% if kardex %}
+      <h4>Movimientos por mes</h4>
+      <table class="table table-sm table-bordered mb-4">
+        <thead class="table-light">
+          <tr><th>Mes</th><th class="text-end">Cobros en efectivo (entra)</th><th class="text-end">Gastos y vales (sale)</th><th class="text-end">Saldo acumulado</th></tr>
+        </thead>
+        <tbody>
+          {% for k in kardex %}
+          <tr>
+            <td>{{ k.mes|date:"M Y"|capfirst }}</td>
+            <td class="text-end">${{ k.entradas|floatformat:2|intcomma }}</td>
+            <td class="text-end">${{ k.salidas|floatformat:2|intcomma }}</td>
+            <td class="text-end"><strong>${{ k.saldo|floatformat:2|intcomma }}</strong></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
       <div class="row">
         <div class="col-md-6">
           <h4>Gastos</h4>

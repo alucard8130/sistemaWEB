@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Sum
+from django.db.models.functions import TruncMonth
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -52,10 +53,31 @@ def detalle_fondeo(request, fondeo_id):
     _verificar_empresa_caja(request, fondeo)
     gastos = fondeo.gastocajachica_set.all()
     vales = fondeo.valecaja_set.all()
+
+    # Fondo fijo de cobros en efectivo (escuelas): kardex por mes con lo que
+    # entra (cobros), lo que sale (gastos y vales) y el saldo acumulado.
+    kardex = None
+    if fondeo.origen == "cobros_efectivo":
+        entradas = {
+            r["m"]: r["t"] or Decimal("0")
+            for r in fondeo.ingresos_escuela.annotate(m=TruncMonth("fecha")).values("m").annotate(t=Sum("monto"))
+        }
+        salidas = {}
+        for qs in (gastos, vales):
+            for r in qs.annotate(m=TruncMonth("fecha")).values("m").annotate(t=Sum("importe")):
+                salidas[r["m"]] = salidas.get(r["m"], Decimal("0")) + (r["t"] or Decimal("0"))
+        kardex = []
+        acumulado = Decimal("0")
+        for mes in sorted(set(entradas) | set(salidas)):
+            e = entradas.get(mes, Decimal("0"))
+            sal = salidas.get(mes, Decimal("0"))
+            acumulado += e - sal
+            kardex.append({"mes": mes, "entradas": e, "salidas": sal, "saldo": acumulado})
+
     return render(
         request,
         "caja_chica/detalle_fondeo.html",
-        {"fondeo": fondeo, "gastos": gastos, "vales": vales},
+        {"fondeo": fondeo, "gastos": gastos, "vales": vales, "kardex": kardex},
     )
 
 
