@@ -145,6 +145,8 @@ _REGLAS_RUBRO = [
     ('BUFANDA', 'Uniformes'),
     ('CUADERNO', 'Cuadernos'),
     ('BOLETO', 'Eventos'),
+    ('ESTACIONAMIENTO', 'Estacionamiento'),
+    ('POSADA', 'Posada navideña'),
 ]
 RUBRO_SIN_CLASIFICAR = 'Sin clasificar'
 
