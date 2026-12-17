@@ -1,0 +1,25 @@
+{% extends 'leasing/base_leasing.html' %}
+{% block titulo %}Asistente{% endblock %}
+{% block contenido %}
+{% include 'leasing/ia/_nav.html' %}
+<header class="lc-hero">
+  <div><h1><i class="bi bi-stars me-2"></i>Asistente</h1>
+  <div class="sub">Pregunta sobre tus contratos, locales, espacios e incidencias. Solo consulta; no modifica nada.</div></div>
+  {% if historial %}<form method="post" action="{% url 'leasing:ia_asistente_limpiar' %}">{% csrf_token %}<button class="lc-btn sec" type="submit">Nueva conversación</button></form>{% endif %}
+</header>
+<section class="lc-card">
+  {% for p, r in historial %}
+    <div style="margin-bottom:14px">
+      <div class="suave" style="font-size:.78rem">Tú</div><div style="font-weight:600">{{ p }}</div>
+      <div class="suave" style="font-size:.78rem;margin-top:8px">Asistente</div><div>{{ r|linebreaksbr }}</div>
+    </div>
+  {% empty %}
+    <p class="suave" style="margin:0 0 12px">Ejemplos: «¿Qué contratos vencen en los próximos 90 días?», «¿Qué incidencias urgentes están fuera de tiempo?», «¿Qué locales llevan más tiempo vacíos?»</p>
+  {% endfor %}
+  <form method="post" class="lc-filtros" style="align-items:flex-end">{% csrf_token %}
+    <div style="flex:1;min-width:280px"><label for="pregunta">Tu pregunta</label><input id="pregunta" name="pregunta" maxlength="1000" style="width:100%" required autofocus></div>
+    <button class="lc-btn" type="submit"><i class="bi bi-send"></i> Preguntar</button>
+  </form>
+  <p class="suave" style="font-size:.78rem;margin:10px 0 0">Responde con los datos que tu usuario puede ver. Verifica las cifras importantes en la pantalla correspondiente.</p>
+</section>
+{% endblock %}

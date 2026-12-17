@@ -1,0 +1,55 @@
+{% extends 'leasing/base_leasing.html' %}
+{% load humanize leasing_tags comercial_tags %}
+{% block titulo %}Oportunidades{% endblock %}
+{% block contenido %}
+{% include 'leasing/comercial/_nav.html' %}
+<header class="lc-hero">
+  <div><h1><i class="bi bi-kanban me-2"></i>Oportunidades</h1>
+  <div class="sub">Seguimiento de prospectos y renovaciones, de la primera visita a la firma.</div></div>
+  {% if puede_abrir %}<a class="lc-btn" href="{% url 'leasing:comercial_oportunidad_nueva' %}"><i class="bi bi-plus-lg"></i> Nueva oportunidad</a>{% endif %}
+</header>
+
+<section class="lc-card">
+  <form method="get" class="lc-filtros">
+    <div><label for="q">Buscar</label><input id="q" name="q" value="{{ q }}" placeholder="Prospecto, local o folio" size="28"></div>
+    <div><label for="tipo">Tipo</label><select id="tipo" name="tipo"><option value="">Todos</option>
+      {% for k, n in tipos %}<option value="{{ k }}" {% if tipo == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+    <div><label for="inmueble">Inmueble</label><select id="inmueble" name="inmueble"><option value="">Todos</option>
+      {% for i in inmuebles %}<option value="{{ i.pk }}" {% if inmueble == i.pk|stringformat:"s" %}selected{% endif %}>{{ i.clave }}</option>{% endfor %}</select></div>
+    <button class="lc-btn" type="submit"><i class="bi bi-funnel"></i> Filtrar</button>
+  </form>
+</section>
+
+<style>
+  .kb{display:grid;grid-template-columns:repeat(5,minmax(210px,1fr));gap:.75rem;overflow-x:auto;padding-bottom:.5rem}
+  .kb-col{background:rgba(127,127,127,.07);border-radius:10px;padding:.6rem;min-height:140px}
+  .kb-col h4{font-size:.85rem;margin:0 0 .5rem;display:flex;justify-content:space-between}
+  .kb-card{display:block;background:var(--bs-body-bg,#fff);border:1px solid rgba(127,127,127,.25);border-radius:8px;padding:.5rem .6rem;margin-bottom:.5rem;text-decoration:none;color:inherit;font-size:.85rem}
+  .kb-card:hover{border-color:currentColor}
+  .kb-card .t{font-weight:600}
+  .kb-card .m{opacity:.7;font-size:.78rem}
+  .kb-card .vencida{color:#b42318;font-weight:600}
+</style>
+<div class="kb">
+  {% for col in columnas %}
+  <div class="kb-col">
+    <h4>{{ col.nombre }} <span class="lc-b {{ col.etapa|badge_etapa }}">{{ col.filas|length }}</span></h4>
+    {% for o in col.filas %}
+    <a class="kb-card" href="{% url 'leasing:comercial_oportunidad' o.pk %}">
+      <div class="t">{% if o.tipo == 'RENOVACION' %}<i class="bi bi-arrow-repeat"></i> {{ o.contrato_origen.folio }}{% else %}{{ o.prospecto.nombre_comercial }}{% endif %}</div>
+      <div class="m">{{ o.unidad.inmueble.clave }} · {{ o.unidad.clave }}{% if o.renta_propuesta %} · ${{ o.renta_propuesta|floatformat:0|intcomma }}{% elif o.renta_pedida %} · pide ${{ o.renta_pedida|floatformat:0|intcomma }}{% endif %}</div>
+      {% if o.proxima_accion_fecha %}<div class="m {% if o.proxima_accion_fecha < hoy %}vencida{% endif %}"><i class="bi bi-alarm"></i> {{ o.proxima_accion_fecha|date:"d/m" }} {{ o.proxima_accion|truncatechars:28 }}</div>{% endif %}
+    </a>
+    {% empty %}<div class="suave" style="font-size:.8rem">Sin oportunidades</div>{% endfor %}
+  </div>
+  {% endfor %}
+</div>
+
+<section class="lc-card" style="margin-top:1rem"><h3 class="lc-t">Cerradas en los últimos 90 días</h3>
+  <ul class="lc-lista">
+    {% for o in cerradas %}<li><span><a href="{% url 'leasing:comercial_oportunidad' o.pk %}">{% if o.tipo == 'RENOVACION' %}{{ o.contrato_origen.folio }}{% else %}{{ o.prospecto.nombre_comercial }}{% endif %}</a> · {{ o.unidad.clave }}</span>
+      <span><span class="lc-b {{ o.etapa|badge_etapa }}">{{ o.get_etapa_display }}</span> <span class="suave">{{ o.fecha_cierre|date:"d/m/Y" }}</span></span></li>
+    {% empty %}<li class="suave">Nada cerrado en este periodo.</li>{% endfor %}
+  </ul>
+</section>
+{% endblock %}

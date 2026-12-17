@@ -1,0 +1,21 @@
+{% load humanize %}
+<section class="lc-card"><h3 class="lc-t">Renta de referencia</h3>
+  {% if ref.ok %}
+    <p style="margin:0 0 .4rem"><strong>${{ ref.sugerida|floatformat:2|intcomma }}</strong> al mes
+      <span class="suave">(rango ${{ ref.bajo|floatformat:0|intcomma }} – ${{ ref.alto|floatformat:0|intcomma }})</span></p>
+    <p class="suave" style="margin:0 0 .5rem;font-size:.85rem">
+      Mediana de ${{ ref.mediana_m2|floatformat:2|intcomma }} por m² × {{ ref.m2|floatformat:0 }} m², con {{ ref.n }} locales comparables
+      {% if ref.nivel == 'inmueble' %}del mismo inmueble{% else %}de la empresa (hay pocos en este inmueble){% endif %}.</p>
+    {% if ref.vs_pedida_pct is not None %}
+      <p style="margin:0 0 .5rem">{% if ref.vs_pedida_pct > 0 %}La renta capturada está <strong>{{ ref.vs_pedida_pct }}%</strong> por encima de la referencia.
+      {% elif ref.vs_pedida_pct < 0 %}La renta capturada está <strong>{{ ref.vs_pedida_pct|cut:"-" }}%</strong> por debajo de la referencia.
+      {% else %}La renta capturada coincide con la referencia.{% endif %}</p>
+    {% endif %}
+    <details><summary class="suave" style="cursor:pointer">Ver comparables</summary>
+      <ul class="lc-lista">
+        {% for c in ref.comparables %}<li><span>{{ c.unidad.inmueble.nombre }} · {{ c.unidad.clave }} · {{ c.m2|floatformat:0 }} m²</span><span>${{ c.renta_m2|floatformat:0|intcomma }}/m²</span></li>{% endfor %}
+      </ul>
+    </details>
+    <p class="suave" style="margin:.5rem 0 0;font-size:.78rem">Referencia calculada con lo que hoy pagan contratos vigentes; no incluye ubicación dentro de la plaza ni giro. Úsala para negociar, no como precio fijo.</p>
+  {% else %}<p class="suave" style="margin:0">{{ ref.aviso }}</p>{% endif %}
+</section>

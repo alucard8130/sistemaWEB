@@ -1,0 +1,79 @@
+{% extends 'leasing/base_leasing.html' %}
+{% load humanize leasing_tags comercial_tags %}
+{% block titulo %}Local {{ u.clave }}{% endblock %}
+{% block contenido %}
+{% include 'leasing/comercial/_nav.html' %}
+<header class="lc-hero">
+  <div><h1><i class="bi bi-shop-window me-2"></i>Local {{ u.clave }} · {{ u.inmueble.nombre }}</h1>
+  <div class="sub">{{ u.m2_rentables|floatformat:0 }} m² rentables · {{ u.inmueble.entidad_federativa }}</div></div>
+  <div class="d-flex gap-2">
+    <a class="lc-btn sec" href="{% url 'leasing:comercial' %}"><i class="bi bi-arrow-left"></i> Disponibilidad</a>
+    {% if puede_abrir %}<a class="lc-btn" href="{% url 'leasing:comercial_oportunidad_nueva' %}?unidad={{ u.pk }}"><i class="bi bi-plus-lg"></i> Nueva oportunidad</a>{% endif %}
+  </div>
+</header>
+
+<div class="lc-grid-3">
+  <div class="lc-col">
+    <section class="lc-card"><h3 class="lc-t">Situación</h3>
+      <dl class="lc-dl">
+        {% if item %}
+          {% if item.contrato %}
+            <dt>Estado</dt><dd>Ocupado · <a href="{% url 'leasing:contrato' item.contrato.pk %}">{{ item.contrato.folio }}</a></dd>
+            <dt>Vence</dt><dd>{{ item.fecha_fin|date:"d/m/Y"|default:"indeterminado" }}</dd>
+          {% else %}
+            <dt>Estado</dt><dd><span class="lc-b lc-b-aviso">Vacío</span></dd>
+            <dt>Vacío desde</dt><dd>{{ item.vacio_desde|date:"d/m/Y"|default:"sin fecha" }}{% if item.dias is not None %} ({{ item.dias }} días){% endif %}</dd>
+          {% endif %}
+        {% else %}<dt>Estado</dt><dd class="suave">no se considera disponible (mantenimiento u otro tipo)</dd>{% endif %}
+        <dt>Renta pedida</dt><dd>{% if ficha.renta_pedida %}${{ ficha.renta_pedida|floatformat:2|intcomma }}{% else %}<span class="suave">sin definir</span>{% endif %}</dd>
+      </dl>
+    </section>
+    {% include 'leasing/comercial/_referencia.html' %}
+    <section class="lc-card"><h3 class="lc-t">Oportunidades</h3>
+      <ul class="lc-lista">
+        {% for o in oportunidades %}<li><span><a href="{% url 'leasing:comercial_oportunidad' o.pk %}">{{ o.prospecto.nombre_comercial|default:"Renovación" }}</a></span><span class="lc-b {{ o.etapa|badge_etapa }}">{{ o.get_etapa_display }}</span></li>
+        {% empty %}<li class="suave">Sin oportunidades.</li>{% endfor %}
+      </ul>
+    </section>
+  </div>
+
+  <div class="lc-col">
+    <form method="post" novalidate>{% csrf_token %}
+      <section class="lc-card"><h3 class="lc-t">Ficha comercial</h3>
+        {% if form.errors %}<div class="lc-msg error">Revisa los campos marcados.</div>{% endif %}
+        <div class="lc-f2">
+          {% include 'leasing/_campo.html' with campo=form.renta_pedida %}
+          {% include 'leasing/_campo.html' with campo=form.mantenimiento_pedido %}
+        </div>
+        {% include 'leasing/_campo.html' with campo=form.giros_permitidos %}
+        {% include 'leasing/_campo.html' with campo=form.descripcion %}
+        {% include 'leasing/_campo.html' with campo=form.disponible_desde %}
+        <div class="lc-f"><label>{{ form.publicable }} {{ form.publicable.label }}</label><small class="ayuda">{{ form.publicable.help_text }}</small></div>
+        {% if puede_editar %}<button class="lc-btn" type="submit"><i class="bi bi-check2"></i> Guardar ficha</button>{% endif %}
+      </section>
+    </form>
+  </div>
+
+  <div class="lc-col">
+    <section class="lc-card"><h3 class="lc-t">Fotos y planos</h3>
+      {% if archivos %}
+      <ul class="lc-lista">
+        {% for a in archivos %}<li>
+          <span><i class="bi bi-{% if a.tipo == 'FOTO' %}image{% elif a.tipo == 'PLANO' %}diagram-3{% else %}file-earmark{% endif %}"></i>
+            <a href="{{ a.archivo.url }}" target="_blank" rel="noopener">{{ a.titulo|default:a.get_tipo_display }}</a></span>
+          {% if perms.leasing.delete_archivolocal %}<form method="post" action="{% url 'leasing:comercial_archivo_borrar' a.pk %}" onsubmit="return confirm('¿Eliminar el archivo?')">{% csrf_token %}<button class="lc-btn sec chico" type="submit"><i class="bi bi-trash"></i></button></form>{% endif %}
+        </li>{% endfor %}
+      </ul>
+      {% else %}<div class="lc-vacio">Aún no hay fotos ni planos.</div>{% endif %}
+      {% if perms.leasing.add_archivolocal %}
+      <form method="post" action="{% url 'leasing:comercial_archivo' u.pk %}" enctype="multipart/form-data">{% csrf_token %}
+        {% include 'leasing/_campo.html' with campo=form_archivo.tipo %}
+        {% include 'leasing/_campo.html' with campo=form_archivo.titulo %}
+        {% include 'leasing/_campo.html' with campo=form_archivo.archivo %}
+        <button class="lc-btn sec" type="submit"><i class="bi bi-upload"></i> Subir</button>
+      </form>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

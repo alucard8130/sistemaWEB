@@ -1,22 +1,22 @@
 /* ERP inmobiliario (segmento arrendamiento) — estilos.
-   PALETA PROVISIONAL: cambia solo las variables de :root (y .tema-leasing en navbar) con los
-   colores oficiales de La Comer. Todo el módulo las usa; no hay colores sueltos abajo. */
+   PALETA GESAC Leasing (carbón y terracota): cambia solo las variables de :root (y .tema-leasing
+   en templates/navbar.html). Todo el módulo las usa; no hay colores sueltos abajo. */
 :root {
-  --lc-marca: #9B1B30;        /* color principal (encabezados, botón primario, navbar) */
-  --lc-marca-osc: #6F1223;    /* variante oscura (degradados, hover) */
-  --lc-marca-claro: #F7E9EC;  /* fondo suave de la marca */
-  --lc-acento: #C99A2E;       /* acento (detalles, subarriendo) */
-  --lc-fondo: #F5F3F0;
+  --lc-marca: #A5532E;        /* terracota: botón primario, enlaces, pestañas activas */
+  --lc-marca-osc: #1E2229;    /* carbón: encabezados (degradado) y hover */
+  --lc-marca-claro: #F3E3D8;  /* fondo suave de la marca */
+  --lc-acento: #C9885F;       /* acento (detalles, subarriendo) */
+  --lc-fondo: #F7F3EE;
   --lc-superficie: #FFFFFF;
-  --lc-texto: #2B2626;
-  --lc-suave: #6B6464;
-  --lc-borde: #E4DFDA;
+  --lc-texto: #1E2229;
+  --lc-suave: #5A6068;
+  --lc-borde: #DDD5CB;
   --lc-ok: #2E7D4F;     --lc-ok-bg: #E6F3EB;
   --lc-aviso: #96620F;  --lc-aviso-bg: #FBF0DC;
   --lc-alerta: #B3261E; --lc-alerta-bg: #FBE7E5;
   --lc-info: #2F6690;   --lc-info-bg: #E5EFF7;
   --lc-radio: 14px;
-  --lc-sombra: 0 2px 10px rgba(43, 38, 38, .07);
+  --lc-sombra: 0 2px 10px rgba(30, 34, 41, .08);
 }
 
 body.lc-body { font-family: 'Rubik', sans-serif; background: var(--lc-fondo); color: var(--lc-texto); }
@@ -159,3 +159,20 @@ body.lc-body { font-family: 'Rubik', sans-serif; background: var(--lc-fondo); co
   .lc { padding: 12px 10px 40px; }
   .lc-grid-2, .lc-grid-3 { grid-template-columns: 1fr; }
 }
+
+/* ===== Formulario de contrato ===== */
+.lc-f { margin-bottom: 10px; }
+.lc-f label { display: block; font-size: .7rem; text-transform: uppercase; letter-spacing: .04em; font-weight: 600; color: var(--lc-suave); margin-bottom: 3px; }
+.lc-f .req { color: var(--lc-alerta); margin-left: 2px; }
+.lc-in { width: 100%; height: 36px; border: 1px solid #D9D2CC; border-radius: 8px; padding: 0 10px; font-size: .86rem; background: #fff; color: var(--lc-texto); }
+textarea.lc-in { height: auto; padding: 8px 10px; }
+.lc-in:focus { outline: none; border-color: var(--lc-marca); box-shadow: 0 0 0 3px var(--lc-marca-claro); }
+.lc-f.con-error .lc-in { border-color: var(--lc-alerta); }
+.lc-f .ayuda, .lc-card > .ayuda { display: block; color: var(--lc-suave); font-size: .72rem; margin-top: 3px; }
+.lc-f .err { display: block; color: var(--lc-alerta); font-size: .74rem; margin-top: 3px; font-weight: 500; }
+.lc-f2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lc-resumen { background: var(--lc-marca-claro); border-radius: 8px; padding: 8px 10px; font-size: .8rem; color: var(--lc-marca-osc); }
+.lc-totales td { padding: 6px 4px; }
+.lc-totales tr.total td { font-weight: 700; border-top: 2px solid var(--lc-marca); font-size: .95rem; }
+.lc-estado-form { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.lc-estado-form select, .lc-estado-form input { height: 32px; border: 1px solid rgba(255,255,255,.5); border-radius: 8px; padding: 0 8px; font-size: .8rem; }

@@ -1,0 +1,11 @@
+{% extends 'leasing/base_leasing.html' %}
+{% block titulo %}Prospectos{% endblock %}
+{% block contenido %}
+{% include 'leasing/comercial/_nav.html' %}
+<header class="lc-hero"><div><h1><i class="bi bi-people me-2"></i>Prospectos</h1></div></header>
+<section class="lc-card"><form method="get" class="lc-filtros"><div><label for="q">Buscar</label><input id="q" name="q" value="{{ q }}" size="30"></div><button class="lc-btn" type="submit"><i class="bi bi-search"></i></button></form></section>
+<section class="lc-card"><div class="lc-tabla-wrap"><table class="lc-tabla">
+  <thead><tr><th>Prospecto</th><th>Contacto</th><th>Giro</th><th>Origen</th></tr></thead><tbody>
+  {% for p in prospectos %}<tr><td><a href="{% url 'leasing:comercial_prospecto' p.pk %}"><strong>{{ p.nombre_comercial }}</strong></a></td><td>{{ p.contacto }} <span class="suave">{{ p.telefono }}</span></td><td>{{ p.giro|default:"—" }}</td><td>{{ p.get_origen_display }}</td></tr>
+  {% empty %}<tr><td colspan="4" class="lc-vacio">Sin prospectos. Se crean al abrir una oportunidad.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

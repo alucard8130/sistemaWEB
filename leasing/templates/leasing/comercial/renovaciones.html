@@ -1,0 +1,27 @@
+{% extends 'leasing/base_leasing.html' %}
+{% load humanize leasing_tags comercial_tags %}
+{% block titulo %}Renovaciones{% endblock %}
+{% block contenido %}
+{% include 'leasing/comercial/_nav.html' %}
+<header class="lc-hero">
+  <div><h1><i class="bi bi-arrow-repeat me-2"></i>Renovaciones</h1>
+  <div class="sub">Contratos que vencen en 180 días o ya vencidos con el local ocupado. {{ sin_seguimiento }} sin seguimiento.</div></div>
+</header>
+<section class="lc-card"><div class="lc-tabla-wrap"><table class="lc-tabla">
+  <thead><tr><th>Contrato</th><th>Local</th><th>Vence</th><th class="num">Renta actual</th><th class="num">Propuesta</th><th>Seguimiento</th><th></th></tr></thead>
+  <tbody>
+  {% for f in filas %}
+    <tr>
+      <td>{% if perms.leasing.view_contrato %}<a href="{% url 'leasing:contrato' f.contrato.pk %}"><strong>{{ f.contrato.folio }}</strong></a>{% else %}<strong>{{ f.contrato.folio }}</strong>{% endif %}
+        {% if f.contrato.estado == 'VENCIDO_OCUPADO' %}<span class="lc-b lc-b-alerta">vencido-ocupado</span>{% endif %}</td>
+      <td>{% if f.unidad %}<a href="{% url 'leasing:comercial_local' f.unidad.pk %}">{{ f.unidad.inmueble.clave }} · {{ f.unidad.clave }}</a>{% endif %}</td>
+      <td>{{ f.fecha_fin|date:"d/m/Y" }} <span class="suave">· {% if f.dias < 0 %}hace {{ f.dias|cut:"-" }} días{% else %}{{ f.dias }} días{% endif %}</span></td>
+      <td class="num">{% if f.oportunidad.renta_actual %}${{ f.oportunidad.renta_actual|floatformat:2|intcomma }}{% else %}<span class="suave">—</span>{% endif %}</td>
+      <td class="num">{% if f.oportunidad.renta_propuesta %}${{ f.oportunidad.renta_propuesta|floatformat:2|intcomma }}{% else %}<span class="suave">—</span>{% endif %}</td>
+      <td>{% if f.oportunidad %}<a href="{% url 'leasing:comercial_oportunidad' f.oportunidad.pk %}"><span class="lc-b {{ f.oportunidad.etapa|badge_etapa }}">{{ f.oportunidad.get_etapa_display }}</span></a>{% else %}<span class="suave">sin seguimiento</span>{% endif %}</td>
+      <td class="num">{% if not f.oportunidad and puede_abrir %}
+        <form method="post" action="{% url 'leasing:comercial_renovacion_abrir' f.contrato.pk %}">{% csrf_token %}<button class="lc-btn sec chico" type="submit">Dar seguimiento</button></form>{% endif %}</td>
+    </tr>
+  {% empty %}<tr><td colspan="7" class="lc-vacio"><i class="bi bi-check-circle"></i> Ningún contrato por renovar.</td></tr>{% endfor %}
+  </tbody></table></div></section>
+{% endblock %}

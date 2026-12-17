@@ -1,0 +1,117 @@
+_______
+   CONTRATO DE ARRENDAMIENTO
+
+QUE CELEBRAN COMO ARRENDADORA {{arrendadora}}, REPRESENTADA POR SU APODERADO {{apoderado}} Y POR LA OTRA PARTE {{arrendatario}} COMO ARRENDATARIO, DE CONFORMIDAD CON LOS ANTECEDENTES Y CLAUSULAS SIGUIENTES:
+A N T E C E D E N T E S
+
+	{{arrendadora}}, es una sociedad mercantil constituida conforme a las Leyes de la República Mexicana, legitima propietaria de la localidad materia del presente Contrato y está legalmente representada por quien como su apoderado firma este contrato, todo lo cual reconoce EL ARRENDATARIO.
+
+	Establecido lo anterior, ambas partes deciden someterse y obligarse al tenor de las siguientes:
+C L A U S U L A S
+
+	PRIMERA.-	{{arrendadora}} otorga en arrendamiento y {{arrendatario}}, toma en ese concepto, el local {{local}} de la Unidad Comercial ubicada en {{ubicacion}}, localidad que tiene una superficie aproximada de {{m2}} metros cuadrados.
+
+	SEGUNDA.	 EL ARRENDATARIO se obliga a pagar a LA ARRENDADORA mensualmente, la cantidad de ${{renta_num}} ({{renta_letra}}) por concepto de renta y ${{mant_num}} ({{mant_letra}}) por cooperación de gastos de mantenimiento de las áreas comunes de la Unidad Comercial, ambas cantidades o las que resulten por incrementos siempre serán más el Impuesto al Valor Agregado correspondiente y deberá pagarlas EL ARRENDATARIO por adelantado dentro de los primeros cinco días del mes de que se trate, sin necesidad de requerimiento alguno, en el domicilio de LA ARRENDADORA señalado en la Cláusula DECIMA OCTAVA, que para todos los efectos legales EL ARRENDATARIO manifiesta conocer.
+
+	Si al terminar el plazo forzoso del arrendamiento, establecido en la cláusula siguiente, EL ARRENDATARIO no desocupa y devuelve la localidad, a LA ARRENDADORA. a partir del siguiente mes y mientras dure esa circunstancia, cualquiera que sea la causa, el monto de la renta y gastos de mantenimiento vigentes en ese momento, se incrementarán desde entonces y sucesivamente de manera anual, en un porcentaje igual al 100% (cien por ciento), sin que por ello deba entenderse novado o prorrogado este contrato e independientemente de las acciones legales que ejercite LA ARRENDADORA para obtener la posesión de la localidad.
+
+	Sin perjuicio de la obligación a cargo de EL ARRENDATARIO de efectuar el pago de la renta en los plazos y en el domicilio mencionado en el anterior párrafo, LA ARRENDADORA podrá entregar a EL ARRENDATARIO formas de depósito para que el pago de la renta y gastos de mantenimiento se efectúen oportunamente mediante deposito  en la cuenta número {{cuenta}} del Banco {{banco}}, pero únicamente mediante las formas que a EL ARRENDATARIO le entregue, LA ARRENDADORA quien deberá dentro de los quince días siguientes de efectuado el deposito hacerle llegar el comprobante del mismo, para que le entregue recibo fiscal correspondiente.
+
+	Si por cualquier causa EL ARRENDATARIO no cuenta con formas de depósito para el pago de las rentas y gastos a su cargo, el pago deberá hacerlo conforme al primer párrafo de la presente cláusula.
+
+	TERCERA.-	El presente Contrato se celebra por un término forzoso de {{plazo}} para ambas partes y al concluir dicho término, EL ARRENDATARIO deberá desocupar y entregar a LA ARRENDADORA la localidad arrendada en las mismas buenas condiciones en que la recibe, sin necesidad de requerimiento previo ya que de no hacerlo así a partir del mes siguiente de la terminación del plazo forzoso, EL ARRENDATARIO deberá pagar a LA ARRENDADORA como pena convencional,  mensualmente una cantidad igual a la que se cause por concepto de renta de acuerdo a la cláusula SEGUNDA anterior, mientras dure su incumplimiento en la desocupación y entrega de la localidad a LA ARRENDADORA.
+
+	El plazo del arrendamiento inicia a partir de la fecha en que se firma este Contrato, sin embargo, la renta convenida empezará a causarse a partir de {{inicio_renta}}, en virtud de que LA ARRENDADORA concede a EL ARRENDATARIO un plazo de gracia de {{gracia}} días, para que éste último lleve a cabo la adaptación y acondicionamiento de la localidad subarrendada para el giro autorizado.
+
+		Si por cualquier causa EL ARRENDATARIO desea dar por terminado anticipadamente el contrato, deberá notificarlo a LA ARRENDADORA por escrito con cuando menos 30 (treinta) días de anticipación, exhibiendo el importe de 3 (tres) meses de la renta que se este causando como indemnización, más el de la renta que se cause hasta el término del arrendamiento y su correspondiente Impuesto al Valor Agregado.
+
+Si por cualquier causa, al concluir el plazo forzoso del ARRENDAMIENTO este se tornara por tiempo indefinido, en virtud de la tácita reconducción que del mismo operara, ambas partes acuerdan que cualesquiera de ellas lo podrá dar por terminado, mediante aviso que en ese sentido y por escrito de a la otra parte con 30 días naturales de anticipación, por lo que renuncian expresamente al plazo consignado en él articulo 2478 del Código Civil para el Distrito Federal.
+
+	CUARTA.	EL ARRENDATARIO pagará íntegra toda la renta y gastos de mantenimiento mensuales a su cargo, aún cuando ocupe la localidad solo parte del mes de que se trate, y no podrá retener la renta en ningún caso y bajo ningún título judicial o extrajudicial, ni por falta de composturas o por reparaciones que LA ARRENDADORA no hiciera en la localidad arrendada, y cuando LA ARRENDADORA reciba cantidades menores a las estipuladas en este Contrato, o extemporáneamente, las mismas se aplicarán primero al pago de intereses moratorios, gastos de mantenimiento, Impuesto al Valor Agregado por ambos conceptos y para cubrir el importe de la Pena Convencional, de manera que si hay algún remanente, éste se aplicará como abono al importe de la renta, sin que por ese motivo se entiendan modificados los términos y condiciones del presente Contrato.
+
+  El incumplimiento de EL ARRENDATARIO de cualquiera de los conceptos indicados en el párrafo precedente, en la forma y plazos establecidos para ello, generar a su cargo un interés moratorio a razón del 6 % mensual que se calculara durante todo el tiempo de incumplimiento y su importe deberá pagarlo a LA ARRENDADORA juntamente con el Impuesto a Valor Agregado correspondiente.
+
+	QUINTA.	La localidad se destinará exclusivamente para el giro comercial de {{giro}}, en sentido restrictivo, sin que pueda establecerse una ampliación o variación, ni siquiera a título de anexidad o conexidad, asimismo, EL ARRENDATARIO no gozará de exclusividad alguna sobre el giro que se le autoriza ni otro parecido o similar, por lo que LA ARRENDADORA tendrá en todo momento el derecho de destinar o arrendar otros locales del mismo inmueble para que en ellos se establezca negocios parecidos o similares al de EL ARRENDATARIO, quien desde ahora renuncia a hacer cualquier reclamación a LA ARRENDADORA o a terceros por tal motivo. 
+
+	SEXTA.- Queda estipulado que si la Unidad Comercial se constituyera en Régimen de Condominio, EL ARRENDATARIO desde ahora se obliga a aceptar y respetar su reglamento y todas las decisiones que se determinen por la Asamblea del Régimen Condominal y las de su Administración, así como a efectuar oportunamente el pago de las cuotas de mantenimiento, de reserva, extraordinarias, publicitarias, promocionales, etcétera que sean aprobadas por la Asamblea de Condóminos en la parte que corresponda al proindiviso que conforma la localidad arrendada.  
+
+	SEPTIMA.-	 Todos los trabajos necesarios para la conservación y reparación de la localidad arrendada serán con cargo y por cuenta de EL ARRENDATARIO, quien deberá efectuarlos oportunamente para que al momento de devolverla a LA ARRENDADORA se encuentre en perfectas condiciones, de no hacerlo así, LA ARRENDADORA mandará a hacer las reparaciones necesarias transmitiendo su costo a EL ARRENDATARIO, quien mientras la  ocupe, deberá en todo momento mantener la localidad completamente aseada y con buena presentación, de tal manera que brinde una buena impresión. 
+
+	OCTAVA.	Toda obra de edificación, adaptación, acondicionamiento y remodelación de la localidad arrendada, aún cuando sea de mejora, requerirá de autorización escrita de LA ARRENDADORA, a quien EL ARRENDATARIO deberá solicitarla también por escrito acompañando el proyecto y especificaciones de materiales que se emplearan para llevarla a cabo.  LA ARRENDADORA podrá aceptar o rechazar la solicitud, sin expresión de causa, dentro de los 30 días hábiles siguientes, pero siempre lo hará por escrito, por lo que cualquier alegación de autorización verbal carecerá de validez. Cuando pasado el indicado plazo no haya respuesta a la solicitud, se entenderá que ha sido negada.
+
+Para que EL ARRENDATARIO conozca y cumpla las bases, lineamientos y limitaciones que debe atender en la elaboración del proyecto que para autorización debe presentar a LA ARRENDADORA, para los efectos que se señalan en el párrafo precedente, a la firma de este contrato, LA ARRENDADORA hace entrega a EL ARRENDATARIO del “MANUAL DE ADAPTACION DE LOCALES”, así como del Plano Individual de la Localidad  arrendada que se incorporan como anexo “A” de este Contrato. El incumplimiento a los términos de dicho Anexo “A”, constituirá la causal de rescisión prevenida en el inciso n) de la Cláusula Décima Segunda de este instrumento.
+
+	Queda asimismo convenido por ambas partes, que cualquier mejora al bien arrendado quedará a beneficio del bien arrendado sin ningún costo para LA ARRENDADORA, haya esta autorizado o no, a  llevarla a cabo. Sin embargo cualquier obra que lleve a cabo EL ARRENDATARIO sin autorización, será causal de rescisión de este Contrato con el consiguiente pago de daños y perjuicios.
+
+	En todo caso, corresponderá a EL ARRENDATARIO, obtener previamente las licencias y permisos correspondientes y entregar una copia de ellos a LA ARRENDADORA para que esta le autorice el inicio de los trabajos, no pudiendo hacerlo sin esa autorización. EL ARRENDATARIO será siempre, el único responsable por la violación a las leyes y reglamentos respectivos. Obligándose a sacar “en paz y a salvo” a LA ARRENDADORA de cualquier problema en que se le involucre.
+
+	NOVENA.-	Corre a cargo de EL ARRENDATARIO el pago del servicio de energía eléctrica, derechos por consumo de agua y los conceptos de drenaje y alcantarillado obligándose a efectuar las contrataciones e instalaciones necesarias, conforme a los Reglamentos y disposiciones vigentes y junto con el pago de la renta deberá entregar a LA ARRENDADORA copia del comprobante del pago de dichos servicios, cuya fecha límite para cubrirse haya transcurrido dentro del mes de que se trate, el incumplimiento a esta obligación, por dos meses consecutivos, dará derecho a LA ARRENDADORA de rescindir este contrato exigiendo el importe de los servicios no pagados a EL ARRENDATARIO.
+
+	DECIMA.-	LA ARRENDADORA queda liberada de cualquier daño pérdida o robo que pueda sufrir EL ARRENDATARIO, sus empleados, clientes o proveedores en la localidad arrendada, pasillos o áreas de uso común de la unidad comercial ya que el arrendamiento que se celebra no incluye servicios de vigilancia,  protección o seguro alguno. Los servicios que al respecto desee tener EL ARRENDATARIO, deberá contratarlos por su cuenta y riesgo exclusivo.
+
+	DECIMA PRIMERA.-  EL ARRENDATARIO es responsable del incendio que ocurra en su localidad,  aún cuando el mismo provenga de caso fortuito, fuerza mayor o cualquier otra circunstancia.
+
+	DECIMA SEGUNDA.-	Queda prohibido a EL ARRENDATARIO y será causa de rescisión de este Contrato, con la consiguiente indemnización de daños y perjuicios de su parte:
+
+	a).	No efectuar el pago oportuno y en la forma convenida de las rentas, gastos de mantenimiento y cuotas que determine en su caso, la Administración del Condominio si es que la Unidad Comercial se afectará a ese régimen de propiedad.  
+	b).	Ceder, traspasar o de cualquiera otra forma trasmitir la posesión de la localidad arrendada, ya sea temporal o permanentemente.
+	c).	Modificar la estructura, fachada y/o decoración de la localidad arrendada originalmente construida o autorizada por LA ARRENDADORA, sin el previo consentimiento de ésta, que necesariamente debe ser por escrito y firmado por quien tenga facultades para ello. 
+	d).	Almacenar y/o utilizar materiales que por su peso excesivo o naturaleza inflamable o explosiva, pongan en riesgo el bien arrendado y el conjunto en donde éste se encuentra así como la seguridad de terceros.
+	e).	Instalar cualquier anuncio o letrero en la fachada del bien arrendado que no haya sido previamente autorizado por escrito de quien tenga facultades de parte de LA ARRENDADORA. Para obtener tal autorización EL ARRENDATARIO deberá presentar a LA ARRENDADORA su solicitud acompañada del proyecto del anuncio o letrero, especificando sus medidas, materiales que se emplearán, forma de iluminación en su caso, contenido palabras, imágenes y símbolos, así como la manera en que quedará instalado, la cual deberá estar avalada por el responsable de su instalación.
+	f).	Utilizar EL ARRENDATARIO o sus empleados los pasillos y áreas comunes de la Unidad Comercial, para cualquier propósito distinto al de entrada y salida de la localidad arrendada, así como efectuar cualquier tipo de propaganda en dichas áreas sin la autorización escrita de LA ARRENDADORA. 
+	g).-	No efectuar la apertura al público del giro mercantil que se le autoriza dentro de un plazo máximo de {{apertura}} días naturales, contados a partir de la fecha con que se firma este Contrato o no lo mantenga abierto diariamente de las 10.00 a las 21 horas.
+	h).	La clausura de las obras de adaptación que lleve a cabo EL ARRENDATARIO en la localidad arrendada o del giro comercial que en ella establezca.
+	i).	El inicio por EL ARRENDATARIO o en su contra de algún procedimiento conforme a la Ley de Concursos Mercantiles o de naturaleza laboral.
+	j).	Utilizar en cualquier forma las denominaciones MEGA, COMERCIAL MEXICANA, su abreviatura CM o su logotipo en forma de pelicano.
+	k).	Violar en cualquier forma EL ARRENDATARIO, sus empleados, proveedores o clientes las disposiciones que establezca LA ARRENDADORA o la Administración Condominal si se afectará la Unidad Comercial a ese régimen, para el cuidado y funcionamiento de la misma.
+	l).	No entregar a LA ARRENDADORA, en el plazo establecido, el deposito convenido.
+	m).	Utilizar los cajones de estacionamiento en forma privativa, permanente, fuera del horario del Unidad Comercial o para un propósito distinto al establecido en la Cláusula siguiente.
+	n).	Cualquier violación y/o incumplimiento de EL ARRENDATARIO a los términos de este Contrato.
+	ñ).	Omitir obtener las licencias, permisos, vistos buenos y autorizaciones necesarias para el legal funcionamiento del giro mercantil autorizado y/o no exhibirle los comprobantes respectivos a LA ARRENDADORA dentro de los tres días siguientes a que ésta se lo solicite. 
+	o)	No efectuar la sustitución de fiador o de inmueble prevenida en la Cláusula Décima Novena, a satisfacción de LA ARRENDADORA
+
+	DECIMA TERCERA.-  EL ARRENDATARIO solo podrá hacer uso del estacionamiento de la Unidad Comercial, para que su clientela estacione sus vehículos en el área destinada al efecto y hasta donde alcance el cupo del mismo, sin embargo, LA ARRENDADORA  se reserva el derecho de limitarle o restringirle el área que deban utilizar sus clientes y para el caso de que se decida cobrar por el uso del estacionamiento, EL ARRENDATARIO deberá sujetarse a esa disposición, cubriendo la cuota que se establezca, tanto  ella como su clientela, proveedores y empleados.
+
+	DECIMA CUARTA.-   El incumplimiento de EL ARRENDATARIO a cualquiera de las obligaciones y/o restricciones establecidas a su cargo en este Contrato, será causal de rescisión del mismo y   LA ARRENDADORA podrá reclamárselo además del pago de la Pena Convencional indicada en la cláusula TERCERA, que se causará desde la fecha en que ocurra el incumplimiento, hasta que EL ARRENDATARIO desocupe y entregue la localidad arrendada a LA ARRENDADORA.  
+
+	DECIMA QUINTA-	  A la firma de este Contrato o a más tardar el día {{dep_fecha}} EL ARRENDATARIO se obliga a entregarle a LA ARRENDADORA, la cantidad de ${{dep_num}} ({{dep_letra}}) por concepto de depósito, que le será devuelto sin causa de intereses, al término del Contrato y entrega de la localidad siempre y cuando haya cumplido con todos sus pagos y las obligaciones que a su cargo se establecen en este instrumento legal.
+
+	DECIMA SEXTA.-	Por razones de seguridad y de imagen de las negociaciones establecidas en la Unidad Comercial, EL ARRENDATARIO ni sus empleados, clientes o proveedores podrán permanecer en la localidad arrendada, fuera del horario de las 8:00 AM a las 21:00 PM diariamente.  Asimismo queda prohibido a EL ARRENDATARIO efectuar fuera de ese horario cualquier trabajo u obra en la localidad arrendada, salvo que obtenga la autorización por escrito de LA ARRENDADORA. 
+	
+	DECIMA SEPTIMA.- Las contratantes manifiestan que como en este documento se ha incorporado todo lo acordado por ellas respecto al arrendamiento que celebran, cualquier modificación o renovación a sus condiciones y términos deberá otorgarse necesariamente por escrito y por quien demuestre tener facultades para ello, requisitos sin los cuales, carecerá de validez legal toda alegación que pudieran hacer al respecto.
+
+	Asimismo este Contrato renueva y extingue cualquiera otro anterior que hayan celebrado las partes en relación con la misma localidad.
+
+	DECIMA OCTAVA.- Para todo lo relacionado con el presente Contrato, las partes señalan como su domicilio LA ARRENDADORA: {{dom_arrendadora}}; EL ARRENDATARIO la localidad arrendada y/o en su defecto {{dom_arrendatario}}, EL FIADOR en {{dom_fiador}}.
+
+	Cuando alguna de las partes se niegue a recibir alguna notificación, la misma surtirá su efecto como si hubiere sido hecha, con la comprobación fehaciente del intento de hacerla.
+
+	DECIMA NOVENA.- {{fiador}}, se constituye en fiador y deudor solidario de EL ARRENDATARIO por todas y cada una de las obligaciones contenidas en este Contrato, renunciando a los beneficios de orden, de excusión y división, aceptando que su responsabilidad no cesará sino hasta que LA ARRENDADORA, a satisfacción, reciba la localidad arrendada y el pago de todo adeudo y que subsistirán sus obligaciones de fiador y deudor solidario, aún después de concluido el término de este Contrato y a pesar de que LA ARRENDADORA sin su consentimiento, conceda a EL ARRENDATARIO prorrogas o esperas para el cumplimiento de sus obligaciones.
+
+	Asimismo {{fiador}}, manifiesta bajo protesta de decir verdad ser legitima propietaria de {{garantia}}, que se encuentra libre de todo gravamen e inscrito en el Registro Público de la Propiedad {{registro}}y que se compromete a comunicar a LA ARRENDADORA dentro de los 15 días siguientes, cualquier circunstancia que afecte o ponga en riego la propiedad del citado inmueble, en cuyo caso EL ARRENDATARIO, dentro de los 10 días siguientes deberá sustituir al fiador y deudor solidario y/o el inmueble que sirva de garantía a satisfacción de LA ARRENDADORA. 
+
+	VIGESIMA.-  Las partes contratantes y la fiadora y deudora solidaria, se someten expresamente a la competencia y jurisdicción de los Tribunales de la Ciudad de México, Distrito Federal, así como a las leyes que rigen en esa localidad, renunciando expresamente a cualquier otro fuero distinto que por razón de sus domicilios presentes y futuros o que por la ubicación del bien arrendado les pudiera corresponder.
+
+	VIGESIMA PRIMERA.-	EL ARRENDATARIO reconoce que en ningún caso LA ARRENDADORA será responsable por los daños y perjuicios que pueda él, sus empleados, proveedores o clientes sufrir por los vicios o defectos ocultos o visibles de la construcción de la localidad arrendada 
+
+	Leído que fue el presente Contrato y estando las partes conformes con el contenido del mismo, lo firman en tres tantos en la Ciudad de México, Distrito Federal el día {{fecha_firma}}, quedando dos tantos en poder de LA ARRENDADORA y uno en poder de EL ARRENDATARIO, quien en este acto lo recibe.
+
+
+
+
+		    LA ARRENDADORA                                                                          EL ARRENDATARIO                                                  
+
+
+			    	      					 
+		___________________________________                			_________________________
+		{{apoderado}}		
+		REPRESENTANTE LEGAL	
+
+
+
+EL FIADOR
+
+
+________________________________________
+						
+					        	     

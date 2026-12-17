@@ -1,0 +1,6 @@
+<div class="lc-f{% if campo.errors %} con-error{% endif %}">
+  <label for="{{ campo.id_for_label }}">{{ campo.label }}{% if campo.field.required %}<span class="req">*</span>{% endif %}</label>
+  {{ campo }}
+  {% if campo.help_text %}<small class="ayuda">{{ campo.help_text }}</small>{% endif %}
+  {% for e in campo.errors %}<small class="err">{{ e }}</small>{% endfor %}
+</div>

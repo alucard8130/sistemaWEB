@@ -19,10 +19,15 @@
     {% endfor %}
 
     <nav class="lc-sub" aria-label="Secciones">
+      {% if perms.leasing.view_contrato %}
       <a href="{% url 'leasing:inicio' %}" class="{% if seccion == 'inicio' %}activo{% endif %}"><i class="bi bi-speedometer2"></i> Inicio</a>
       <a href="{% url 'leasing:contratos' %}" class="{% if seccion == 'contratos' %}activo{% endif %}"><i class="bi bi-file-earmark-text"></i> Contratos</a>
       <a href="{% url 'leasing:calendario' %}" class="{% if seccion == 'calendario' %}activo{% endif %}"><i class="bi bi-calendar3"></i> Calendario de rentas</a>
-      <a href="{% url 'leasing:incidencias' %}" class="{% if seccion == 'incidencias' %}activo{% endif %}"><i class="bi bi-tools"></i> Mantenimiento</a>
+      {% endif %}
+      {% if perms.leasing.view_contratoespacio %}<a href="{% url 'leasing:espacios' %}" class="{% if seccion == 'espacios' %}activo{% endif %}"><i class="bi bi-grid-3x3-gap"></i> Espacios</a>{% endif %}
+      {% if perms.leasing.usar_asistente %}<a href="{% url 'leasing:ia_asistente' %}" class="{% if seccion == 'ia' %}activo{% endif %}"><i class="bi bi-stars"></i> IA</a>{% endif %}
+      {% if perms.leasing.view_incidencia %}<a href="{% url 'leasing:incidencias' %}" class="{% if seccion == 'incidencias' %}activo{% endif %}"><i class="bi bi-tools"></i> Mantenimiento</a>{% endif %}
+      {% if perms.leasing.view_oportunidad %}<a href="{% url 'leasing:comercial' %}" class="{% if seccion == 'comercial' %}activo{% endif %}"><i class="bi bi-shop"></i> Comercialización</a>{% endif %}
     </nav>
 
     {% block contenido %}{% endblock %}

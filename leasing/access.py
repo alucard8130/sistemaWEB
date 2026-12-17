@@ -36,7 +36,8 @@ def leasing_view(perm="leasing.view_contrato"):
                     request, "Este módulo solo está disponible para empresas del segmento Arrendamiento."
                 )
                 return redirect("dashboard_inicio")
-            if not request.user.has_perm(perm):
+            perms = (perm,) if isinstance(perm, str) else tuple(perm)
+            if not any(request.user.has_perm(p) for p in perms):
                 raise PermissionDenied
             request.empresa_leasing = empresa
             return fn(request, *args, **kwargs)

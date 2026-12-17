@@ -1,0 +1,22 @@
+{% extends 'leasing/base_leasing.html' %}
+{% load comercial_tags %}
+{% block titulo %}{{ p.nombre_comercial }}{% endblock %}
+{% block contenido %}
+{% include 'leasing/comercial/_nav.html' %}
+<header class="lc-hero"><div><h1><i class="bi bi-person-lines-fill me-2"></i>{{ p.nombre_comercial }}</h1></div>
+  <a class="lc-btn sec" href="{% url 'leasing:comercial_prospectos' %}"><i class="bi bi-arrow-left"></i> Prospectos</a></header>
+<div class="lc-grid-2">
+  <form method="post" novalidate>{% csrf_token %}<section class="lc-card"><h3 class="lc-t">Datos</h3>
+    {% if form.errors %}<div class="lc-msg error">Revisa los campos marcados.</div>{% endif %}
+    {% include 'leasing/_campo.html' with campo=form.nombre_comercial %}
+    <div class="lc-f2">{% include 'leasing/_campo.html' with campo=form.razon_social %}{% include 'leasing/_campo.html' with campo=form.rfc %}</div>
+    <div class="lc-f2">{% include 'leasing/_campo.html' with campo=form.contacto %}{% include 'leasing/_campo.html' with campo=form.telefono %}</div>
+    <div class="lc-f2">{% include 'leasing/_campo.html' with campo=form.email %}{% include 'leasing/_campo.html' with campo=form.giro %}</div>
+    {% include 'leasing/_campo.html' with campo=form.origen %}{% include 'leasing/_campo.html' with campo=form.notas %}
+    {% if puede_editar %}<button class="lc-btn" type="submit"><i class="bi bi-check2"></i> Guardar</button>{% endif %}
+  </section></form>
+  <section class="lc-card"><h3 class="lc-t">Oportunidades</h3><ul class="lc-lista">
+    {% for o in oportunidades %}<li><a href="{% url 'leasing:comercial_oportunidad' o.pk %}">{{ o.unidad.inmueble.clave }} · {{ o.unidad.clave }}</a><span class="lc-b {{ o.etapa|badge_etapa }}">{{ o.get_etapa_display }}</span></li>
+    {% empty %}<li class="suave">Sin oportunidades.</li>{% endfor %}</ul></section>
+</div>
+{% endblock %}

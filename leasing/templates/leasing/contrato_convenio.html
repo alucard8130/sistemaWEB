@@ -1,0 +1,76 @@
+{% extends 'leasing/base_leasing.html' %}
+{% load humanize leasing_tags %}
+{% block titulo %}Convenio · contrato {{ c.folio }}{% endblock %}
+{% block contenido %}
+<header class="lc-hero">
+  <div>
+    <h1><i class="bi bi-journal-plus me-2"></i>Convenio del contrato {{ c.folio }}</h1>
+    <div class="sub">Un contrato activo no se edita: el cambio crea una versión nueva y la anterior queda como histórico.</div>
+  </div>
+  <div class="d-flex gap-2 flex-wrap align-items-center">
+    <a class="lc-btn sec" href="{% url 'leasing:contrato' c.pk %}"><i class="bi bi-arrow-left"></i> Cancelar</a>
+    <button class="lc-btn" type="submit" form="form-convenio"><i class="bi bi-check2"></i> Crear versión</button>
+  </div>
+</header>
+
+{% if form.non_field_errors %}
+  <div class="lc-msg error">{% for e in form.non_field_errors %}{{ e }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div>
+{% elif form.errors %}
+  <div class="lc-msg error">Revisa los campos marcados.</div>
+{% endif %}
+
+<div class="lc-grid-3">
+  <div class="lc-col">
+    <section class="lc-card">
+      <h3 class="lc-t">Vigente hoy</h3>
+      <dl class="lc-dl">
+        <dt>Versión</dt><dd>{% if v %}{{ v.numero }}{% endif %}</dd>
+        <dt>Vigencia</dt><dd>{{ v.fecha_inicio|date:"d/m/Y" }} – {{ v.fecha_fin|date:"d/m/Y"|default:"indeterminada" }}</dd>
+        {% for clave, monto in vigentes.items %}
+          <dt>{% if clave == 'RENTA' %}Renta{% elif clave == 'MANTENIMIENTO' %}Mantenimiento{% else %}{{ clave }}{% endif %}</dt>
+          <dd>{% if monto is None %}<span class="suave">falta INPC para calcularla</span>{% else %}${{ monto|floatformat:2|intcomma }}{% endif %}</dd>
+        {% endfor %}
+      </dl>
+    </section>
+    <section class="lc-card">
+      <h3 class="lc-t">Historial de versiones</h3>
+      <ul class="lc-lista">
+        {% for x in versiones %}<li><span>v{{ x.numero }} · {{ x.get_tipo_evento_display }}{% if x.es_vigente %} <span class="lc-b lc-b-ok">vigente</span>{% endif %}</span>
+          <span class="suave">desde {{ x.fecha_efectiva|date:"m/Y" }}</span></li>{% endfor %}
+      </ul>
+    </section>
+  </div>
+
+  <div class="lc-col">
+    <form method="post" enctype="multipart/form-data" id="form-convenio" novalidate>{% csrf_token %}
+      <section class="lc-card">
+        <h3 class="lc-t">Qué cambia</h3>
+        {% include 'leasing/_campo.html' with campo=form.tipo_evento %}
+        {% include 'leasing/_campo.html' with campo=form.fecha_efectiva %}
+        <div class="lc-f2">
+          {% include 'leasing/_campo.html' with campo=form.renta %}
+          {% include 'leasing/_campo.html' with campo=form.mantenimiento %}
+        </div>
+        {% include 'leasing/_campo.html' with campo=form.fecha_fin %}
+      </section>
+      <section class="lc-card">
+        <h3 class="lc-t">Sustento</h3>
+        {% include 'leasing/_campo.html' with campo=form.motivo %}
+        {% include 'leasing/_campo.html' with campo=form.archivo %}
+      </section>
+    </form>
+  </div>
+
+  <div class="lc-col">
+    <section class="lc-card">
+      <h3 class="lc-t">Cómo funciona</h3>
+      <ul class="lc-lista" style="font-size:.82rem">
+        <li>Lo que dejes vacío conserva el importe vigente a la fecha efectiva, ya con el INPC que le toque.</li>
+        <li>Las rentas proyectadas desde esa fecha se cancelan y se generan de nuevo con la versión nueva.</li>
+        <li>Si ya hay rentas aprobadas o facturadas desde esa fecha, elige una posterior: corregirlas es un ajuste retroactivo.</li>
+        <li>Una prórroga de un contrato vencido-ocupado lo regresa a activo.</li>
+      </ul>
+    </section>
+  </div>
+</div>
+{% endblock %}

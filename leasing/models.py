@@ -86,10 +86,52 @@ class ConfiguracionArrendamiento(EmpresaScopedModel):
         max_length=20, choices=SistemaExterno.choices, default=SistemaExterno.NINGUNO
     )
     dias_alerta_default = models.PositiveIntegerField(default=90)
+    # Datos de la arrendadora que aparecen en el contrato impreso.
+    domicilio_notificaciones = models.TextField(
+        blank=True, help_text="Domicilio de la arrendadora para notificaciones (cláusula de domicilios)."
+    )
+    banco_cobranza = models.CharField(max_length=80, blank=True)
+    cuenta_cobranza = models.CharField(max_length=40, blank=True)
+    tasa_moratoria_mensual_pct = models.DecimalField(
+        max_digits=5, decimal_places=2, default=Decimal("6.00"),
+        help_text="Interés moratorio mensual por defecto de los contratos nuevos.",
+    )
 
     class Meta:
         verbose_name = "configuración de arrendamiento"
         verbose_name_plural = "configuraciones de arrendamiento"
+
+
+class Apoderado(EmpresaScopedModel):
+    """Apoderado legal de la arrendadora que firma los contratos (catálogo, no texto fijo)."""
+
+    nombre = models.CharField(max_length=255)
+    activo = models.BooleanField(default=True)
+
+    class Meta:
+        constraints = [  # noqa: RUF012
+            models.UniqueConstraint(fields=["empresa", "nombre"], name="uq_apoderado_empresa_nombre")
+        ]
+        ordering = ["nombre"]  # noqa: RUF012
+
+    def __str__(self):
+        return self.nombre
+
+
+class Giro(EmpresaScopedModel):
+    """Giro comercial autorizado en el contrato (catálogo)."""
+
+    nombre = models.CharField(max_length=120)
+    activo = models.BooleanField(default=True)
+
+    class Meta:
+        constraints = [  # noqa: RUF012
+            models.UniqueConstraint(fields=["empresa", "nombre"], name="uq_giro_empresa_nombre")
+        ]
+        ordering = ["nombre"]  # noqa: RUF012
+
+    def __str__(self):
+        return self.nombre
 
 
 class SincronizacionExterna(EmpresaScopedModel):
@@ -221,9 +263,17 @@ class Unidad(EmpresaScopedModel):
         SUBARRENDADA = "SUBARRENDADA", "Subarrendada"
         MANTENIMIENTO = "MANTENIMIENTO", "En mantenimiento"
 
+    class Ubicacion(models.TextChoices):
+        TIENDA = "TIENDA", "Dentro de la tienda"
+        CENTRO_COMERCIAL = "CENTRO_COMERCIAL", "Centro comercial (fuera de la tienda)"
+
     inmueble = models.ForeignKey(Inmueble, on_delete=models.PROTECT, related_name="unidades")
     clave = models.CharField(max_length=30)
     tipo = models.CharField(max_length=20, choices=Tipo.choices, default=Tipo.LOCAL)
+    ubicacion = models.CharField(
+        max_length=20, choices=Ubicacion.choices, blank=True,
+        help_text="T = local dentro de la tienda; CC = local en el centro comercial.",
+    )
     uso = models.CharField(max_length=15, choices=Uso.choices, default=Uso.COMERCIAL)
     m2_rentables = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     m2_utiles = models.DecimalField(max_digits=10, decimal_places=2, default=0)
@@ -259,18 +309,50 @@ class Contrato(EmpresaScopedModel):
         BORRADOR = "BORRADOR", "Borrador"
         ACTIVO = "ACTIVO", "Activo"
         EN_RENOVACION = "EN_RENOVACION", "En renovación"
-        TERMINADO = "TERMINADO", "Terminado"
+        VENCIDO_OCUPADO = "VENCIDO_OCUPADO", "Vencido-ocupado"
+        RETENIDO = "RETENIDO", "Retenido"
+        PROVISORIO = "PROVISORIO", "Provisorio"
+        TERMINADO = "TERMINADO", "Terminado / cancelado"
+
+    class Duracion(models.TextChoices):
+        ANUAL = "ANUAL", "Anual (importes fijos)"
+        MULTIANUAL = "MULTIANUAL", "Multianual (ajuste anual por INPC)"
+
+    # Estados en los que el contrato ya no admite cambios (solo consulta).
+    ESTADOS_CERRADOS = ("TERMINADO",)  # noqa: RUF012
 
     folio = models.CharField(max_length=40)
     rol = models.CharField(max_length=12, choices=Rol.choices)
     tipo = models.CharField(max_length=20, choices=Tipo.choices, default=Tipo.LOCAL)
     estado = models.CharField(max_length=15, choices=Estado.choices, default=Estado.BORRADOR)
+    duracion = models.CharField(max_length=10, choices=Duracion.choices, default=Duracion.ANUAL)
+    numero_renovacion = models.PositiveSmallIntegerField(
+        default=1, help_text="1 en el contrato original; sube en cada renovación."
+    )
+    contrato_padre = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.PROTECT, related_name="renovaciones",
+        help_text="Contrato del que proviene esta renovación.",
+    )
+    fecha_cancelacion = models.DateField(null=True, blank=True)
+    apoderado = models.ForeignKey(
+        "Apoderado", null=True, blank=True, on_delete=models.PROTECT, related_name="contratos"
+    )
+    sucursal_facturacion = models.CharField(
+        max_length=80, blank=True, help_text="Sucursal de facturación del cliente en el sistema que factura."
+    )
+    capturado_por = models.ForeignKey(
+        USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
     entidad_federativa = models.CharField(
         max_length=60, blank=True, help_text="Legislación aplicable; por defecto la del inmueble."
     )
     moneda = models.CharField(max_length=3, default="MXN")
     oracle_contract_id = models.CharField(max_length=40, blank=True, db_index=True)
     notas = models.TextField(blank=True)
+    activado_sin_documento = models.BooleanField(
+        default=False,
+        help_text="Activado por la carga inicial sin documento firmado; falta adjuntarlo al expediente.",
+    )
 
     class Meta:
         constraints = [  # noqa: RUF012
@@ -307,6 +389,10 @@ class Contrato(EmpresaScopedModel):
         self.estado = self.Estado.ACTIVO
         self.save(update_fields=["estado", "actualizado_en"])
 
+    @property
+    def es_carga_inicial(self):
+        return self.notas.startswith("Carga inicial del rent roll")
+
 
 class ContratoParte(EmpresaScopedModel):
     class RolParte(models.TextChoices):
@@ -318,6 +404,10 @@ class ContratoParte(EmpresaScopedModel):
     contrato = models.ForeignKey(Contrato, on_delete=models.CASCADE, related_name="partes")
     contraparte = models.ForeignKey(Contraparte, on_delete=models.PROTECT, related_name="participaciones")
     rol_parte = models.CharField(max_length=20, choices=RolParte.choices)
+    # Datos del fiador / obligado solidario tal como aparecen en el contrato.
+    direccion = models.CharField(max_length=255, blank=True)
+    inmueble_garantia = models.CharField(max_length=255, blank=True)
+    registro_publico = models.CharField(max_length=255, blank=True)
 
     class Meta:
         constraints = [  # noqa: RUF012
@@ -339,6 +429,13 @@ class ContratoVersion(EmpresaScopedModel):
         DETERMINADA = "DETERMINADA", "Determinada"
         INDETERMINADA = "INDETERMINADA", "Indeterminada"
 
+    class TipoPago(models.TextChoices):
+        CHEQUE = "CH", "Cheque"
+        TARJETA_CREDITO = "TC", "Tarjeta de crédito"
+        TARJETA_DEBITO = "TD", "Tarjeta de débito"
+        DEPOSITO = "DP", "Depósito"
+        TRANSFERENCIA = "TF", "Transferencia"
+
     class Subarriendo(models.TextChoices):
         NO = "NO", "No permitido"
         GENERAL = "GENERAL", "Autorización general en el contrato"
@@ -359,6 +456,18 @@ class ContratoVersion(EmpresaScopedModel):
         max_length=10, choices=Subarriendo.choices, default=Subarriendo.NO
     )
     anticipo_rentas_meses = models.PositiveIntegerField(default=0)
+    fecha_inicio_renta = models.DateField(
+        null=True, blank=True,
+        help_text="Desde cuándo se causa la renta (después del plazo de gracia). Vacío = fecha de inicio.",
+    )
+    giro = models.ForeignKey("Giro", null=True, blank=True, on_delete=models.PROTECT, related_name="versiones")
+    tipo_pago = models.CharField(max_length=2, choices=TipoPago.choices, blank=True)
+    plazo_apertura_dias = models.PositiveSmallIntegerField(
+        null=True, blank=True, help_text="Días naturales para abrir al público desde la firma."
+    )
+    tasa_moratoria_mensual_pct = models.DecimalField(
+        max_digits=5, decimal_places=2, default=Decimal("6.00")
+    )
     inscribible = models.BooleanField(
         default=False, editable=False,
         help_text="Calculado: plazo > 6 años o anticipo de rentas > 3 años (art. 3042 CCF, validar por estado).",
@@ -827,10 +936,32 @@ class Incidencia(EmpresaScopedModel):
     costo_real = models.DecimalField(max_digits=14, decimal_places=2, default=0)
     fecha_reporte = models.DateField(default=date.today)
     fecha_cierre = models.DateField(null=True, blank=True)
+    # Reporte y atención (mantenimiento)
+    class Origen(models.TextChoices):
+        TIENDA = "TIENDA", "Gerente de tienda"
+        PLAZA = "PLAZA", "Administrador de plaza"
+        LOCATARIO = "LOCATARIO", "Locatario"
+        ARRENDAMIENTOS = "ARRENDAMIENTOS", "Arrendamientos"
+        MANTENIMIENTO = "MANTENIMIENTO", "Mantenimiento"
+
+    origen = models.CharField(max_length=15, choices=Origen.choices, default=Origen.ARRENDAMIENTOS)
+    reportada_por = models.ForeignKey(
+        USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+        help_text="Usuario que la capturó (vacío si vino del enlace público del locatario).",
+    )
+    reportante_nombre = models.CharField(max_length=120, blank=True)
+    reportante_contacto = models.CharField(max_length=120, blank=True, help_text="Teléfono o correo.")
+    fecha_compromiso = models.DateField(null=True, blank=True, help_text="Fecha en que se compromete la atención.")
+    resolucion = models.TextField(blank=True, help_text="Qué se hizo para resolverla.")
+    partida_recuperacion = models.OneToOneField(
+        "PartidaCalendario", null=True, blank=True, on_delete=models.SET_NULL, related_name="incidencia_origen",
+        help_text="Cobro al locatario por recuperación de reparaciones.",
+    )
 
     class Meta:
         indexes = [models.Index(fields=["empresa", "estado", "prioridad"])]  # noqa: RUF012
-        ordering = ["-fecha_reporte"]  # noqa: RUF012
+        ordering = ["-fecha_reporte", "-id"]  # noqa: RUF012
+        permissions = [("cobrar_reparacion", "Puede cobrar al locatario una reparación")]  # noqa: RUF012
 
 
 class PresupuestoMantenimiento(EmpresaScopedModel):
@@ -933,3 +1064,9 @@ class BitacoraAuditoria(models.Model):
                 return False
             previo = reg.hash_registro
         return True
+
+
+from .models_comercial import Actividad, ArchivoLocal, FichaLocal, Oportunidad, Prospecto  # noqa: E402,F401
+from .models_mantenimiento import AccesoInmueble, EnlaceReporte, FotoIncidencia  # noqa: E402,F401
+from .models_espacios import ContratoEspacio, Exhibicion, LineaEspacio  # noqa: E402,F401
+from .models_ia import ConsultaIA  # noqa: E402,F401
