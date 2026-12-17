@@ -10,18 +10,21 @@
   <a class="lc-btn sec" href="{% url 'leasing:contratos' %}">Ver contratos <i class="bi bi-arrow-right"></i></a>
 </header>
 
+{% if inpc_aviso %}<div class="lc-msg warning"><i class="bi bi-exclamation-triangle"></i> {{ inpc_aviso }} Los ajustes por INPC no se calcularán hasta cargarlo (<code>cargar_inpc</code>).</div>{% endif %}
+
 <section class="lc-kpis">
   <div class="lc-kpi ok"><div class="t">Contratos activos</div><div class="v">{{ kpi.activos }}</div><div class="n">{{ kpi.borradores }} en borrador</div></div>
   <div class="lc-kpi"><div class="t">Ingresos esperados · {{ mes|date:"F" }}</div><div class="v">${{ kpi.ingresos_mes|floatformat:2|intcomma }}</div><div class="n">Rentas y subarriendos del mes</div></div>
   <div class="lc-kpi"><div class="t">Egresos esperados · {{ mes|date:"F" }}</div><div class="v">${{ kpi.egresos_mes|floatformat:2|intcomma }}</div><div class="n">Rentas que pagamos</div></div>
-  <div class="lc-kpi {% if kpi.por_vencer %}aviso{% endif %}"><div class="t">Contratos por vencer</div><div class="v">{{ kpi.por_vencer }}</div><div class="n">en los próximos 90 días</div></div>
+  <div class="lc-kpi {% if kpi.por_vencer %}aviso{% endif %}"><div class="t">Contratos por vencer</div><div class="v">{{ vencimientos.d90 }}</div><div class="n">en 90 días · {{ vencimientos.d180 }} más entre 90 y 180</div></div>
+  <div class="lc-kpi {% if n_ocupados %}aviso{% endif %}"><div class="t">Vencidos-ocupados</div><div class="v">{{ n_ocupados }}</div><div class="n">siguen pagando renta sin contrato vigente</div></div>
   <div class="lc-kpi {% if kpi.por_aprobar %}aviso{% endif %}"><div class="t">Rentas por aprobar</div><div class="v">{{ kpi.por_aprobar }}</div><div class="n">vencen en 30 días o menos</div></div>
   <div class="lc-kpi {% if kpi.urgentes %}alerta{% elif kpi.incidencias %}aviso{% endif %}"><div class="t">Incidencias abiertas</div><div class="v">{{ kpi.incidencias }}</div><div class="n">{{ kpi.urgentes }} urgentes</div></div>
 </section>
 
 <div class="lc-grid-2">
   <section class="lc-card">
-    <h3 class="lc-t">Contratos por vencer <a class="accion" href="{% url 'leasing:contratos' %}?estado=ACTIVO">ver todos</a></h3>
+    <h3 class="lc-t">Contratos por vencer (90 días) <a class="accion" href="{% url 'leasing:contratos' %}?estado=ACTIVO">ver todos</a></h3>
     {% if lista_vencer %}
     <ul class="lc-lista">
       {% for v in lista_vencer %}
@@ -30,6 +33,18 @@
       {% endfor %}
     </ul>
     {% else %}<div class="lc-vacio"><i class="bi bi-check-circle"></i> Ningún contrato vence en los próximos 90 días.</div>{% endif %}
+  </section>
+
+  <section class="lc-card">
+    <h3 class="lc-t">Vencidos-ocupados <a class="accion" href="{% url 'leasing:contratos' %}?estado=VENCIDO_OCUPADO">ver todos</a></h3>
+    {% if lista_ocupados %}
+    <ul class="lc-lista">
+      {% for v in lista_ocupados %}
+      <li><span><a href="{% url 'leasing:contrato' v.contrato.pk %}"><strong>{{ v.contrato.folio }}</strong></a> <span class="lc-b {{ v.contrato.rol|badge }}">{{ v.contrato.rol|rol_corto }}</span></span>
+          <span class="suave">venció {{ v.fecha_fin|date:"d/m/Y" }}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}<div class="lc-vacio"><i class="bi bi-check-circle"></i> Ningún contrato vencido con el local ocupado.</div>{% endif %}
   </section>
 
   <section class="lc-card">

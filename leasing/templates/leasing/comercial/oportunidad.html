@@ -1,0 +1,92 @@
+{% extends 'leasing/base_leasing.html' %}
+{% load humanize leasing_tags comercial_tags %}
+{% block titulo %}Oportunidad · {{ op.unidad.clave }}{% endblock %}
+{% block contenido %}
+{% include 'leasing/comercial/_nav.html' %}
+<header class="lc-hero">
+  <div>
+    <h1><i class="bi bi-bullseye me-2"></i>{% if op.tipo == 'RENOVACION' %}Renovación {{ op.contrato_origen.folio }}{% else %}{{ op.prospecto.nombre_comercial }}{% endif %}</h1>
+    <div class="sub"><span class="lc-b {{ op.tipo|badge_etapa }}">{{ op.get_tipo_display }}</span>
+      <span class="lc-b {{ op.etapa|badge_etapa }}">{{ op.get_etapa_display }}</span>
+      · <a href="{% url 'leasing:comercial_local' op.unidad.pk %}">{{ op.unidad.inmueble.nombre }} · {{ op.unidad.clave }}</a></div>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a class="lc-btn sec" href="{% url 'leasing:comercial_oportunidades' %}"><i class="bi bi-arrow-left"></i> Oportunidades</a>
+    {% if puede_convertir %}
+      <form method="post" action="{% url 'leasing:comercial_oportunidad_convertir' op.pk %}">{% csrf_token %}
+        <button class="lc-btn" type="submit"><i class="bi bi-file-earmark-plus"></i> {% if op.tipo == 'RENOVACION' %}Crear renovación{% else %}Crear contrato borrador{% endif %}</button></form>
+    {% endif %}
+    {% if op.contrato and perms.leasing.view_contrato %}<a class="lc-btn" href="{% url 'leasing:contrato' op.contrato.pk %}"><i class="bi bi-file-earmark-text"></i> Contrato {{ op.contrato.folio }}</a>{% endif %}
+  </div>
+</header>
+
+<div class="lc-grid-3">
+  <div class="lc-col">
+    <section class="lc-card"><h3 class="lc-t">Resumen</h3>
+      <dl class="lc-dl">
+        {% if op.prospecto %}<dt>Prospecto</dt><dd><a href="{% url 'leasing:comercial_prospecto' op.prospecto.pk %}">{{ op.prospecto.nombre_comercial }}</a>{% if op.prospecto.contacto %}<br><span class="suave">{{ op.prospecto.contacto }} {{ op.prospecto.telefono }} {{ op.prospecto.email }}</span>{% endif %}</dd>{% endif %}
+        {% if op.tipo == 'RENOVACION' %}
+          <dt>Renta actual</dt><dd>{% if op.renta_actual %}${{ op.renta_actual|floatformat:2|intcomma }}{% else %}<span class="suave">—</span>{% endif %}</dd>
+        {% else %}
+          <dt>Renta pedida</dt><dd>{% if op.renta_pedida %}${{ op.renta_pedida|floatformat:2|intcomma }}{% else %}<span class="suave">sin definir</span>{% endif %}</dd>
+        {% endif %}
+        <dt>Renta propuesta</dt><dd>{% if op.renta_propuesta %}<strong>${{ op.renta_propuesta|floatformat:2|intcomma }}</strong>
+          {% if op.diferencia_vs_pedida is not None %}<span class="{{ op.diferencia_vs_pedida|diferencia_clase }}">({% if op.diferencia_vs_pedida > 0 %}+{% endif %}${{ op.diferencia_vs_pedida|floatformat:2|intcomma }})</span>{% endif %}
+          {% else %}<span class="suave">sin capturar</span>{% endif %}</dd>
+        {% if op.vacio_desde %}<dt>Vacío desde</dt><dd>{{ op.vacio_desde|date:"d/m/Y" }}</dd>{% endif %}
+        <dt>En esta etapa desde</dt><dd>{{ op.etapa_desde|date:"d/m/Y" }}</dd>
+        {% if op.proxima_accion_fecha %}<dt>Próxima acción</dt><dd {% if op.proxima_accion_fecha < hoy %}style="color:#b42318"{% endif %}>{{ op.proxima_accion_fecha|date:"d/m/Y" }} · {{ op.proxima_accion }}</dd>{% endif %}
+        {% if op.motivo_perdida %}<dt>Motivo de pérdida</dt><dd>{{ op.motivo_perdida }}</dd>{% endif %}
+      </dl>
+    </section>
+    {% include 'leasing/comercial/_referencia.html' %}
+    {% if op.abierta and puede_editar %}
+    <section class="lc-card"><h3 class="lc-t">Cambiar de etapa</h3>
+      <div class="d-flex gap-2 flex-wrap">
+      {% for k, n in etapas %}
+        <form method="post" action="{% url 'leasing:comercial_oportunidad_etapa' op.pk %}">{% csrf_token %}<input type="hidden" name="etapa" value="{{ k }}"><button class="lc-btn sec chico" type="submit">{{ n }}</button></form>
+      {% endfor %}
+      </div>
+      <form method="post" action="{% url 'leasing:comercial_oportunidad_etapa' op.pk %}" style="margin-top:.75rem">{% csrf_token %}
+        <input type="hidden" name="etapa" value="PERDIDA">
+        <div class="lc-f"><label for="motivo">Marcar como perdida</label><input id="motivo" class="lc-in" name="motivo" placeholder="Motivo (obligatorio)" required></div>
+        <button class="lc-btn sec chico" type="submit"><i class="bi bi-x-circle"></i> Perdida</button>
+      </form>
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="lc-col">
+    <form method="post" novalidate>{% csrf_token %}
+      <section class="lc-card"><h3 class="lc-t">Propuesta</h3>
+        {% if form.errors %}<div class="lc-msg error">Revisa los campos marcados.</div>{% endif %}
+        <div class="lc-f2">{% include 'leasing/_campo.html' with campo=form.renta_propuesta %}{% include 'leasing/_campo.html' with campo=form.mantenimiento_propuesto %}</div>
+        <div class="lc-f2">{% include 'leasing/_campo.html' with campo=form.periodos_meses %}{% include 'leasing/_campo.html' with campo=form.duracion %}</div>
+        <div class="lc-f2">{% include 'leasing/_campo.html' with campo=form.giro %}{% include 'leasing/_campo.html' with campo=form.fecha_firma_estimada %}</div>
+        {% include 'leasing/_campo.html' with campo=form.proxima_accion %}
+        {% include 'leasing/_campo.html' with campo=form.proxima_accion_fecha %}
+        {% if puede_editar %}<button class="lc-btn" type="submit"><i class="bi bi-check2"></i> Guardar propuesta</button>{% endif %}
+      </section>
+    </form>
+  </div>
+
+  <div class="lc-col">
+    {% if op.abierta and puede_editar %}
+    <section class="lc-card"><h3 class="lc-t">Registrar actividad</h3>
+      <form method="post" action="{% url 'leasing:comercial_oportunidad_actividad' op.pk %}">{% csrf_token %}
+        {% include 'leasing/_campo.html' with campo=form_actividad.tipo %}
+        {% include 'leasing/_campo.html' with campo=form_actividad.texto %}
+        <button class="lc-btn sec" type="submit"><i class="bi bi-plus"></i> Agregar</button>
+      </form>
+    </section>
+    {% endif %}
+    <section class="lc-card"><h3 class="lc-t">Historial</h3>
+      <ul class="lc-lista">
+        {% for a in actividades %}<li><span><span class="lc-b lc-b-gris">{{ a.get_tipo_display }}</span> {{ a.texto|default:"" }}</span>
+          <span class="suave">{{ a.fecha|date:"d/m H:i" }}{% if a.usuario %} · {{ a.usuario.get_username }}{% endif %}</span></li>
+        {% empty %}<li class="suave">Sin actividad.</li>{% endfor %}
+      </ul>
+    </section>
+  </div>
+</div>
+{% endblock %}

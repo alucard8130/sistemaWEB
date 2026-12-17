@@ -1,0 +1,23 @@
+{% extends 'leasing/base_leasing.html' %}
+{% load humanize leasing_tags comercial_tags %}
+{% block titulo %}Indicadores{% endblock %}
+{% block contenido %}
+{% include 'leasing/comercial/_nav.html' %}
+<header class="lc-hero"><div><h1><i class="bi bi-graph-up me-2"></i>Indicadores de comercialización</h1>
+<div class="sub">Oportunidades desde {{ i.desde|date:"d/m/Y" }}.</div></div></header>
+<section class="lc-kpis">
+  <div class="lc-kpi {% if i.vacancia.vacias %}aviso{% endif %}"><div class="t">Vacancia hoy</div><div class="v">{{ i.vacancia.pct }}%</div><div class="n">{{ i.vacancia.vacias }} de {{ i.vacancia.unidades }} locales</div></div>
+  <div class="lc-kpi"><div class="t">Días para ocupar un local</div><div class="v">{{ i.dias_vacancia_prom|default_if_none:"—" }}</div><div class="n">promedio de lo ganado</div></div>
+  <div class="lc-kpi"><div class="t">Ciclo de venta</div><div class="v">{{ i.ciclo_dias|default_if_none:"—" }}</div><div class="n">días de la primera visita a la firma</div></div>
+  <div class="lc-kpi ok"><div class="t">Renta cerrada vs pedida</div><div class="v">{% if i.cerrada_vs_pedida_pct is None %}—{% else %}{{ i.cerrada_vs_pedida_pct }}%{% endif %}</div><div class="n">${{ i.renta_cerrada|floatformat:0|intcomma }} cerrado · ${{ i.renta_pedida|floatformat:0|intcomma }} pedido</div></div>
+  <div class="lc-kpi"><div class="t">Conversión</div><div class="v">{% if i.conversion_pct is None %}—{% else %}{{ i.conversion_pct }}%{% endif %}</div><div class="n">{{ i.ganadas }} ganadas · {{ i.perdidas }} perdidas</div></div>
+</section>
+<div class="lc-grid-2">
+  <section class="lc-card"><h3 class="lc-t">Vacancia por inmueble</h3>
+    <div class="lc-tabla-wrap"><table class="lc-tabla"><thead><tr><th>Inmueble</th><th class="num">Locales</th><th class="num">Vacíos</th><th class="num">m² vacíos</th><th class="num">%</th></tr></thead><tbody>
+    {% for r in i.vacancia.inmuebles %}<tr><td>{{ r.inmueble.nombre }}</td><td class="num">{{ r.unidades }}</td><td class="num">{{ r.vacias }}</td><td class="num">{{ r.m2_vacios|floatformat:0 }}</td><td class="num">{{ r.pct }}%</td></tr>
+    {% empty %}<tr><td colspan="5" class="lc-vacio">Sin locales.</td></tr>{% endfor %}</tbody></table></div></section>
+  <section class="lc-card"><h3 class="lc-t">Embudo abierto</h3>
+    <ul class="lc-lista">{% for etapa, n in i.embudo.items %}<li><span><span class="lc-b {{ etapa|badge_etapa }}">{{ etapa|title }}</span></span><span class="num">{{ n }}</span></li>{% endfor %}</ul></section>
+</div>
+{% endblock %}

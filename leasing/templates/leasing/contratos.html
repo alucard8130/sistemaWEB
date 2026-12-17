@@ -5,6 +5,12 @@
 <header class="lc-hero">
   <div><h1><i class="bi bi-file-earmark-text me-2"></i>Contratos</h1>
   <div class="sub">{{ pagina.paginator.count }} contrato{{ pagina.paginator.count|pluralize }}</div></div>
+  {% if perms.leasing.add_contrato %}
+  <div class="d-flex gap-2">
+    <a class="lc-btn sec" href="{% url 'leasing:importar_rentroll' %}"><i class="bi bi-upload"></i> Cargar rent roll</a>
+    <a class="lc-btn" href="{% url 'leasing:contrato_nuevo' %}"><i class="bi bi-plus-lg"></i> Nuevo contrato</a>
+  </div>
+  {% endif %}
 </header>
 
 <section class="lc-card">

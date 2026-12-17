@@ -1,0 +1,24 @@
+{% load humanize leasing_tags %}
+<div class="lc-tabla-wrap"><table class="lc-tabla">
+  <thead><tr><th>Local</th><th>Inmueble</th><th class="num">m²</th><th class="num">Renta pedida</th>{% if modo == "vacio" %}<th>Vacancia</th>{% else %}<th>Contrato</th><th>Vence</th>{% endif %}<th>Seguimiento</th><th></th></tr></thead>
+  <tbody>
+  {% for i in items %}
+    <tr>
+      <td><a href="{% url 'leasing:comercial_local' i.unidad.pk %}"><strong>{{ i.unidad.clave }}</strong></a></td>
+      <td>{{ i.unidad.inmueble.nombre }}</td>
+      <td class="num">{{ i.unidad.m2_rentables|floatformat:0 }}</td>
+      <td class="num">{% if i.renta_pedida %}${{ i.renta_pedida|floatformat:2|intcomma }}{% else %}<span class="suave">sin definir</span>{% endif %}</td>
+      {% if modo == 'vacio' %}
+        <td>{% if i.dias is not None %}{{ i.dias }} días vacío{% else %}<span class="suave">sin fecha</span>{% endif %}</td>
+      {% else %}
+        <td>{% if i.contrato %}<a href="{% url 'leasing:contrato' i.contrato.pk %}">{{ i.contrato.folio }}</a>{% endif %}</td>
+        <td>{{ i.fecha_fin|date:"d/m/Y" }} <span class="suave">· {% if modo == 'ocupado' %}venció hace {{ i.dias }} días{% else %}{{ i.dias }} días{% endif %}</span></td>
+      {% endif %}
+      <td>{% if i.oportunidades %}<span class="lc-b lc-b-info">{{ i.oportunidades }} oportunidad{{ i.oportunidades|pluralize:"es" }}</span>{% endif %}</td>
+      <td class="num"><a class="lc-btn sec chico" href="{% url 'leasing:comercial_local' i.unidad.pk %}">Ficha</a></td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="8" class="lc-vacio"><i class="bi bi-check-circle"></i> {{ vacio_msg }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>

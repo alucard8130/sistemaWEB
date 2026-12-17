@@ -1,0 +1,26 @@
+{% extends 'prestamos/_base.html' %}
+{% load l10n %}
+{% block titulo %}Parámetros de préstamos{% endblock %}
+{% block encabezado %}Parámetros de préstamos{% endblock %}
+{% block subencabezado %}Reglas del programa. Los cambios aplican a solicitudes nuevas; las ya enviadas conservan los parámetros con que se evaluaron.{% endblock %}
+
+{% block contenido %}
+<form method="post" class="pr-card">
+    {% csrf_token %}
+    <div class="form-check form-switch mb-3">
+        <input class="form-check-input" type="checkbox" role="switch" name="activo" id="activo" {% if p.activo %}checked{% endif %}>
+        <label class="form-check-label fw-semibold" for="activo">Programa activo (muestra «Solicitar un préstamo» a los condominios)</label>
+    </div>
+    <div class="row g-3">
+        <div class="col-md-3"><label class="form-label">Tasa anual (%)</label><input type="number" step="0.01" name="tasa_anual" class="form-control" value="{{ p.tasa_anual|unlocalize }}"></div>
+        <div class="col-md-3"><label class="form-label">Comisión de apertura (%)</label><input type="number" step="0.01" name="comision_apertura_pct" class="form-control" value="{{ p.comision_apertura_pct|unlocalize }}"></div>
+        <div class="col-md-3"><label class="form-label">IVA sobre intereses (%)</label><input type="number" step="0.01" name="iva_pct" class="form-control" value="{{ p.iva_pct|unlocalize }}"></div>
+        <div class="col-md-3"><label class="form-label">Cobertura mínima (veces)</label><input type="number" step="0.01" name="cobertura_minima" class="form-control" value="{{ p.cobertura_minima|unlocalize }}"></div>
+        <div class="col-md-3"><label class="form-label">Morosidad máxima (%)</label><input type="number" step="0.01" name="morosidad_maxima_pct" class="form-control" value="{{ p.morosidad_maxima_pct|unlocalize }}"></div>
+        <div class="col-md-3"><label class="form-label">Plazo máximo (meses)</label><input type="number" name="plazo_max_meses" class="form-control" value="{{ p.plazo_max_meses }}"></div>
+        <div class="col-md-3"><label class="form-label">Monto máx. (% del ingreso cobrado 12m)</label><input type="number" step="0.01" name="monto_max_pct_ingreso_anual" class="form-control" value="{{ p.monto_max_pct_ingreso_anual|unlocalize }}"></div>
+        <div class="col-md-3"><label class="form-label">Capital disponible ($)</label><input type="number" step="0.01" name="capital_disponible" class="form-control" value="{{ p.capital_disponible|unlocalize }}"></div>
+    </div>
+    <button class="btn btn-primary mt-3"><i class="bi bi-save me-1"></i>Guardar</button>
+</form>
+{% endblock %}

@@ -92,14 +92,20 @@ def _factor_escalador(esc: Escalador, aniversario: date):
     return pct, None
 
 
+def _vencido_ocupado(termino: TerminoFinanciero) -> bool:
+    """Vencido-ocupado: el cliente sigue en el local; se siguen generando rentas hasta que se cancele o renueve."""
+    return termino.version.contrato.estado == "VENCIDO_OCUPADO" and termino.frecuencia != "UNICA"
+
+
 def _periodos(termino: TerminoFinanciero, hasta: date):
     paso = TerminoFinanciero.MESES[termino.frecuencia]
     inicio = termino.fecha_inicio.replace(day=1)
     limites = [hasta]
-    if termino.fecha_fin:
-        limites.append(termino.fecha_fin)
-    if termino.version.fecha_fin:
-        limites.append(termino.version.fecha_fin)
+    if not _vencido_ocupado(termino):
+        if termino.fecha_fin:
+            limites.append(termino.fecha_fin)
+        if termino.version.fecha_fin:
+            limites.append(termino.version.fecha_fin)
     fin = min(limites)
     if paso == 0:
         return [inicio] if inicio <= fin else []
@@ -122,6 +128,11 @@ def calcular_montos(termino: TerminoFinanciero, hasta: date):
             k += esc.periodicidad_meses or 12
             f = mas_meses(esc.aplicar_desde, k)
     eventos.sort(key=lambda e: e[0])
+    if _vencido_ocupado(termino):
+        # Después del vencimiento se mantiene la última renta: no hay más ajustes.
+        fin_vigencia = termino.fecha_fin or termino.version.fecha_fin
+        if fin_vigencia:
+            eventos = [e for e in eventos if e[0] <= fin_vigencia]
 
     monto = Decimal(termino.monto)
     pendientes: list[str] = []
@@ -148,9 +159,14 @@ def calcular_montos(termino: TerminoFinanciero, hasta: date):
 
 
 @transaction.atomic
-def generar_calendario(termino: TerminoFinanciero, hasta: date, usuario=None, dry_run=False) -> Resultado:
+def generar_calendario(
+    termino: TerminoFinanciero, hasta: date, usuario=None, dry_run=False, desde: date | None = None
+) -> Resultado:
+    """``desde``: no crea partidas de periodos anteriores (carga inicial: lo anterior está en Oracle)."""
     res = Resultado(termino_id=termino.pk)
     montos, res.pendientes = calcular_montos(termino, hasta)
+    if desde is not None:
+        montos = [(p, m) for p, m in montos if p >= desde.replace(day=1)]
     res.partidas = montos
     contrato = termino.version.contrato
     existentes = {
@@ -187,3 +203,33 @@ def generar_calendario(termino: TerminoFinanciero, hasta: date, usuario=None, dr
             motivo="Generación de calendario de rentas esperadas",
         )
     return res
+
+
+def generar_calendario_contrato(contrato, usuario=None, hasta: date | None = None, hoy: date | None = None,
+                                dry_run=False) -> dict:
+    """Genera el calendario de todos los términos de la versión vigente.
+
+    Contratos de la carga inicial: solo del mes en curso en adelante (el pasado vive en Oracle).
+    Por omisión llega hasta el fin del contrato o 24 meses adelante, lo que ocurra primero.
+    Vencido-ocupado: solo hasta el mes siguiente, y cada mes el cron agrega el que corresponde.
+    """
+    hoy = hoy or date.today()
+    v = contrato.version_vigente
+    out = {"creadas": 0, "actualizadas": 0, "pendientes": []}
+    if v is None:
+        return out
+    if hasta is None:
+        if contrato.estado == "VENCIDO_OCUPADO":
+            # Más allá del fin de la vigencia se genera mes a mes (la renta del mes siguiente) hasta que
+            # se cancele o se renueve; no se proyecta por adelantado.
+            hasta = mas_meses(hoy, 1)
+        else:
+            hasta = min(filter(None, [v.fecha_fin, mas_meses(hoy, 24)]))
+    desde = hoy.replace(day=1) if contrato.es_carga_inicial else None
+    for t in v.terminos.select_related("version__contrato", "empresa"):
+        r = generar_calendario(t, hasta, usuario=usuario, dry_run=dry_run, desde=desde)
+        out["creadas"] += r.creadas
+        out["actualizadas"] += r.actualizadas
+        out["pendientes"] += r.pendientes
+    out["pendientes"] = list(dict.fromkeys(out["pendientes"]))
+    return out

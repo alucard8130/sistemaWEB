@@ -1,0 +1,5 @@
+<nav class="lc-sub" aria-label="Espacios">
+  <a href="{% url 'leasing:espacios' %}" class="{% if not subseccion %}activo{% endif %}">Contratos</a>
+  <a href="{% url 'leasing:espacios_exhibiciones' %}" class="{% if subseccion == 'exhibiciones' %}activo{% endif %}">Exhibiciones</a>
+  <a href="{% url 'leasing:espacios_sucursales' %}" class="{% if subseccion == 'sucursales' %}activo{% endif %}">Sucursales</a>
+</nav>

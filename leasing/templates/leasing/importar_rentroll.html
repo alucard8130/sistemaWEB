@@ -1,0 +1,67 @@
+{% extends 'leasing/base_leasing.html' %}
+{% load humanize %}
+{% block titulo %}Cargar rent roll{% endblock %}
+{% block contenido %}
+<header class="lc-hero">
+  <div><h1><i class="bi bi-upload me-2"></i>Cargar rent roll</h1>
+  <div class="sub">Carga inicial de pruebas desde el reporte .xls de Oracle. No se importa el adeudo.</div></div>
+  <a class="lc-btn sec" href="{% url 'leasing:contratos' %}"><i class="bi bi-arrow-left"></i> Contratos</a>
+</header>
+
+<section class="lc-card">
+  <form method="post" enctype="multipart/form-data" class="lc-filtros" data-cargando="Revisando el archivo… esto puede tardar unos segundos.">{% csrf_token %}
+    <div><label for="archivo">Archivo .xls</label><input id="archivo" type="file" name="archivo" accept=".xls" required></div>
+    <button class="lc-btn" type="submit"><i class="bi bi-search"></i> Revisar archivo</button>
+  </form>
+  <div class="suave" style="font-size:.8rem;margin-top:.5rem">Primero se revisa y se muestra qué se cargaría; no se escribe nada hasta que lo confirmes.</div>
+</section>
+
+{% if analisis %}
+<section class="lc-card">
+  <h2 class="lc-h2">Resultado de la revisión · {{ nombre_archivo }}</h2>
+  <ul class="lc-lista">
+    <li><span>Filas leídas</span><span class="num">{{ analisis.resumen.leidas }}</span></li>
+    <li><span>Contratos nuevos (entran en borrador)</span><span class="num">{{ analisis.resumen.contratos_nuevos }}</span></li>
+    <li><span>Contratos que ya existen (se omiten)</span><span class="num">{{ analisis.resumen.contratos_existentes }}</span></li>
+    <li><span>Locales disponibles (sin contrato)</span><span class="num">{{ analisis.resumen.disponibles }}</span></li>
+    <li><span>Clientes</span><span class="num">{{ analisis.resumen.clientes }}</span></li>
+    <li><span>Sucursales</span><span class="num">{{ analisis.resumen.sucursales }}</span></li>
+    <li><span>Filas con error (no se cargan)</span><span class="num">{{ analisis.resumen.con_error }}</span></li>
+  </ul>
+</section>
+
+{% if analisis.errores %}
+<section class="lc-card">
+  <h2 class="lc-h2"><i class="bi bi-x-octagon"></i> Errores ({{ analisis.errores|length }})</h2>
+  <ul class="lc-lista">{% for m in analisis.errores %}<li><span>{{ m }}</span></li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% if analisis.advertencias %}
+<section class="lc-card">
+  <h2 class="lc-h2"><i class="bi bi-exclamation-triangle"></i> Para revisar ({{ analisis.advertencias|length }})</h2>
+  <ul class="lc-lista">{% for m in analisis.advertencias %}<li><span>{{ m }}</span></li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% if analisis.puede_cargar %}
+<form method="post" action="{% url 'leasing:importar_rentroll_confirmar' %}" data-cargando="Cargando contratos, locales y clientes… no cierres ni recargues esta página; puede tardar un par de minutos.">{% csrf_token %}
+  <button class="lc-btn" type="submit"><i class="bi bi-check2-circle"></i> Confirmar carga de {{ analisis.resumen.validas }} filas</button>
+</form>
+{% endif %}
+{% endif %}
+<div id="lc-cargando" hidden style="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2000;display:flex;align-items:center;justify-content:center;">
+  <div class="lc-card" style="max-width:420px;text-align:center;padding:2rem;">
+    <div class="spinner-border" role="status" aria-hidden="true"></div>
+    <p id="lc-cargando-texto" style="margin:1rem 0 0;font-weight:600;"></p>
+  </div>
+</div>
+<script>
+  document.querySelectorAll("form[data-cargando]").forEach(function (f) {
+    f.addEventListener("submit", function () {
+      document.getElementById("lc-cargando-texto").textContent = f.dataset.cargando;
+      document.getElementById("lc-cargando").hidden = false;
+      f.querySelectorAll("button[type=submit]").forEach(function (b) { b.disabled = true; });
+    });
+  });
+</script>
+{% endblock %}

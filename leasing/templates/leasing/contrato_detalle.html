@@ -14,15 +14,44 @@
   </div>
   <div class="d-flex gap-2 flex-wrap align-items-center">
     <a class="lc-btn sec" href="{% url 'leasing:contratos' %}"><i class="bi bi-arrow-left"></i> Contratos</a>
+    {% if c.tipo == "LOCAL" %}<a class="lc-btn sec" href="{% url 'leasing:contrato_imprimir' c.pk %}" title="Descargar el contrato en Word desde el machote"><i class="bi bi-printer"></i> Imprimir contrato</a>{% endif %}
+    {% if perm_editar %}<a class="lc-btn sec" href="{% url 'leasing:contrato_editar' c.pk %}"><i class="bi bi-pencil"></i> Editar</a>{% endif %}
+    {% if puede_convenio %}<a class="lc-btn sec" href="{% url 'leasing:contrato_convenio' c.pk %}" title="Cambiar renta, mantenimiento o vigencia: crea una versión nueva"><i class="bi bi-journal-plus"></i> Convenio</a>{% endif %}
+    {% if perm_crear and puede_copiar %}
+      <form method="post" action="{% url 'leasing:contrato_copiar' c.pk %}" class="m-0 d-flex gap-2">{% csrf_token %}
+        <button class="lc-btn sec" name="modo" value="RENOVACION" type="submit" title="Nuevo periodo para el mismo cliente, desde la renta ya ajustada"><i class="bi bi-arrow-repeat"></i> Renovar</button>
+        <button class="lc-btn sec" name="modo" value="NUEVO" type="submit" title="Copia como contrato nuevo"><i class="bi bi-files"></i> Copiar</button>
+      </form>
+    {% endif %}
+    {% if estados_posibles %}
+      <form method="post" action="{% url 'leasing:contrato_estado' c.pk %}" class="m-0 lc-estado-form">{% csrf_token %}
+        <select name="estado" id="sel-estado" aria-label="Nuevo estado" required
+                onchange="document.getElementById('fec-canc').hidden = (this.value !== 'TERMINADO'); document.getElementById('fec-canc').required = (this.value === 'TERMINADO');">
+          <option value="" selected disabled>Cambiar estado a…</option>
+          {% for k, lbl in estados_posibles %}<option value="{{ k }}">{{ lbl }}</option>{% endfor %}
+        </select>
+        <input type="date" name="fecha_cancelacion" id="fec-canc" aria-label="Fecha de cancelación" hidden>
+        <button class="lc-btn sec" type="submit">Cambiar estado</button>
+      </form>
+    {% endif %}
     {% if c.estado == 'BORRADOR' and perm_activar %}
       <form method="post" action="{% url 'leasing:contrato_activar' c.pk %}" class="m-0">{% csrf_token %}
         <button class="lc-btn" type="submit" {% if not puede_activar %}disabled title="{{ motivo_activar }}"{% endif %}><i class="bi bi-check2-circle"></i> Activar contrato</button>
       </form>
+      {% if activable_carga and not puede_activar %}
+      <form method="post" action="{% url 'leasing:contrato_activar_carga' c.pk %}" class="m-0"
+            onsubmit="return confirm('Se activará con el estado que tenía en Oracle, sin documento firmado. ¿Continuar?');">{% csrf_token %}
+        <button class="lc-btn sec" type="submit" title="Contrato de la carga inicial: toma el estado que tenía en Oracle"><i class="bi bi-lightning-charge"></i> Activar (carga inicial)</button>
+      </form>
+      {% endif %}
     {% endif %}
   </div>
 </header>
 {% if c.estado == 'BORRADOR' and not puede_activar and motivo_activar %}
   <div class="lc-msg warning"><i class="bi bi-exclamation-triangle"></i> No se puede activar: {{ motivo_activar }}</div>
+{% endif %}
+{% if faltantes_impresion %}
+  <div class="lc-msg warning"><i class="bi bi-printer"></i> Al imprimir quedarán en blanco: {{ faltantes_impresion|join:", " }}.</div>
 {% endif %}
 
 {# ===== Una sola pantalla: tres columnas, sin pestañas ===== #}
@@ -33,10 +62,16 @@
       <h3 class="lc-t">Datos del contrato</h3>
       <dl class="lc-dl">
         <dt>Tipo</dt><dd>{{ c.get_tipo_display }}</dd>
+        <dt>Duración</dt><dd>{{ c.get_duracion_display }}</dd>
+        {% if c.numero_renovacion > 1 %}<dt>Renovación</dt><dd>{{ c.numero_renovacion|stringformat:"04d" }}{% if c.contrato_padre %} · de {{ c.contrato_padre.folio }}{% endif %}</dd>{% endif %}
+        {% if c.fecha_cancelacion %}<dt>Cancelado el</dt><dd>{{ c.fecha_cancelacion|date:"d/m/Y" }}</dd>{% endif %}
         <dt>Moneda</dt><dd>{{ c.moneda }}</dd>
         <dt>Entidad federativa</dt><dd>{{ c.entidad_federativa|default:"—" }}</dd>
         {% if v %}
         <dt>Firma</dt><dd>{{ v.fecha_firma|date:"d/m/Y"|default:"—" }}</dd>
+        {% if v.fecha_inicio_renta and v.fecha_inicio_renta != v.fecha_inicio %}<dt>Renta desde</dt><dd>{{ v.fecha_inicio_renta|date:"d/m/Y" }} <span class="suave">(plazo de gracia)</span></dd>{% endif %}
+        {% if v.giro %}<dt>Giro</dt><dd>{{ v.giro }}</dd>{% endif %}
+        {% if v.tipo_pago %}<dt>Tipo de pago</dt><dd>{{ v.get_tipo_pago_display }}</dd>{% endif %}
         <dt>Subarriendo</dt><dd>{{ v.get_subarriendo_permitido_display }}</dd>
         <dt>Anticipo de rentas</dt><dd>{{ v.anticipo_rentas_meses }} meses</dd>
         <dt>Inscribible (RPP)</dt><dd>{% if v.inscribible %}<span class="lc-b lc-b-aviso">Sí — validar</span>{% else %}No{% endif %}</dd>
@@ -136,6 +171,19 @@
         <ul class="lc-lista"><li><span><i class="bi bi-file-earmark-pdf"></i> <a href="{{ d.archivo.url }}" target="_blank" rel="noopener">{{ d.titulo|default:d.get_categoria_display }}</a></span>
           <span>{% if d.firmado %}<span class="lc-b lc-b-ok">firmado</span>{% endif %}</span></li></ul>
       {% empty %}<div class="lc-vacio">Sin documentos. Se necesita el contrato firmado para activar.</div>{% endfor %}
+      {% if c.activado_sin_documento %}<div class="lc-msg warning mt-2"><i class="bi bi-paperclip"></i> Activado por la carga inicial: falta adjuntar el contrato firmado.</div>{% endif %}
+      {% if perm_documentos %}
+      <form method="post" enctype="multipart/form-data" action="{% url 'leasing:contrato_documento' c.pk %}" class="mt-3">{% csrf_token %}
+        <div class="lc-filtros" style="flex-direction:column;align-items:stretch;gap:8px">
+          <div><label for="{{ form_documento.categoria.id_for_label }}">Tipo de documento</label>{{ form_documento.categoria }}</div>
+          <div><label for="doc-arch">Archivo (PDF, imagen o Word, máx. 15 MB)</label>
+            <input id="doc-arch" type="file" name="archivo" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" required></div>
+          <div><label for="{{ form_documento.titulo.id_for_label }}">Título (opcional)</label>{{ form_documento.titulo }}</div>
+          <label style="font-size:.8rem"><input type="checkbox" name="firmado" checked> Es la versión firmada</label>
+        </div>
+        <button class="lc-btn mt-2" type="submit"><i class="bi bi-upload"></i> Subir documento</button>
+      </form>
+      {% endif %}
     </section>
   </div>
 </div>

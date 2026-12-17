@@ -1,0 +1,27 @@
+{% extends 'leasing/base_leasing.html' %}
+{% block titulo %}Nueva oportunidad{% endblock %}
+{% block contenido %}
+{% include 'leasing/comercial/_nav.html' %}
+<header class="lc-hero">
+  <div><h1><i class="bi bi-plus-circle me-2"></i>Nueva oportunidad</h1><div class="sub">Un prospecto interesado en un local vacío.</div></div>
+  <div class="d-flex gap-2"><a class="lc-btn sec" href="{% url 'leasing:comercial_oportunidades' %}">Cancelar</a>
+  <button class="lc-btn" type="submit" form="f-op"><i class="bi bi-check2"></i> Abrir oportunidad</button></div>
+</header>
+{% if form.non_field_errors %}<div class="lc-msg error">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>
+{% elif form.errors %}<div class="lc-msg error">Revisa los campos marcados.</div>{% endif %}
+<form method="post" id="f-op" novalidate>{% csrf_token %}
+  <div class="lc-grid-2">
+    <section class="lc-card"><h3 class="lc-t">Local y prospecto</h3>
+      {% include 'leasing/_campo.html' with campo=form.unidad %}
+      {% include 'leasing/_campo.html' with campo=form.prospecto %}
+    </section>
+    <section class="lc-card"><h3 class="lc-t">…o prospecto nuevo</h3>
+      {% include 'leasing/_campo.html' with campo=form.nombre_comercial %}
+      <div class="lc-f2">{% include 'leasing/_campo.html' with campo=form.razon_social %}{% include 'leasing/_campo.html' with campo=form.rfc %}</div>
+      <div class="lc-f2">{% include 'leasing/_campo.html' with campo=form.contacto %}{% include 'leasing/_campo.html' with campo=form.telefono %}</div>
+      <div class="lc-f2">{% include 'leasing/_campo.html' with campo=form.email %}{% include 'leasing/_campo.html' with campo=form.giro %}</div>
+      {% include 'leasing/_campo.html' with campo=form.origen %}
+    </section>
+  </div>
+</form>
+{% endblock %}

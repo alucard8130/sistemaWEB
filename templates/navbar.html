@@ -562,8 +562,16 @@
             {% endif %}
             {% endif %}
             <li><a class="dropdown-item reporte-link" href="{% url 'mis_facturas_membresia' %}"><i class="bi bi-receipt me-2"></i>Mis facturas de membresía</a></li>
+              {% if prestamos_activo or request.user.is_superuser %}
+              {% if request.user.perfilusuario.empresa.segmento == 'comercial' or request.user.perfilusuario.empresa.segmento == 'habitacional' or request.user.is_superuser %}
+              <li><a class="dropdown-item reporte-link" href="{% url 'solicitar_prestamo' %}"><i class="bi bi-cash-coin me-2"></i>Solicitar un préstamo</a></li>
+              <li><a class="dropdown-item reporte-link" href="{% url 'mis_solicitudes_prestamo' %}"><i class="bi bi-card-checklist me-2"></i>Mis solicitudes de préstamo</a></li>
+              {% endif %}
+              {% endif %}
               {% if request.user.is_superuser %}
               <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item reporte-link" href="{% url 'solicitudes_prestamo_admin' %}"><i class="bi bi-inboxes-fill me-2"></i>Solicitudes de préstamo</a></li>
+              <li><a class="dropdown-item reporte-link" href="{% url 'parametros_prestamo' %}"><i class="bi bi-sliders me-2"></i>Parámetros de préstamos</a></li>
               <li><a class="dropdown-item reporte-link" href="{% url 'dashboard_membresias' %}"><i class="bi bi-bar-chart-fill me-2"></i>Estatus Membresías</a></li>
               <li><a class="dropdown-item reporte-link" href="{% url 'configurar_membresia' %}"><i class="bi bi-gear-fill me-2"></i>Configurar Precios Membresías</a></li>
               <li><a class="dropdown-item reporte-link" href="{% url 'lista_pagos_transferencia_pendientes' %}"><i class="bi bi-hourglass-split me-2"></i>Revisar Pagos Membresías</a></li>

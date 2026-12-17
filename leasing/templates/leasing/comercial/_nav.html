@@ -1,0 +1,7 @@
+<nav class="lc-sub" aria-label="Comercialización" style="margin-top:-.25rem">
+  <a href="{% url 'leasing:comercial' %}" class="{% if subseccion == 'disponibilidad' %}activo{% endif %}"><i class="bi bi-door-open"></i> Disponibilidad</a>
+  <a href="{% url 'leasing:comercial_oportunidades' %}" class="{% if subseccion == 'oportunidades' %}activo{% endif %}"><i class="bi bi-kanban"></i> Oportunidades</a>
+  <a href="{% url 'leasing:comercial_renovaciones' %}" class="{% if subseccion == 'renovaciones' %}activo{% endif %}"><i class="bi bi-arrow-repeat"></i> Renovaciones</a>
+  <a href="{% url 'leasing:comercial_prospectos' %}" class="{% if subseccion == 'prospectos' %}activo{% endif %}"><i class="bi bi-people"></i> Prospectos</a>
+  <a href="{% url 'leasing:comercial_indicadores' %}" class="{% if subseccion == 'indicadores' %}activo{% endif %}"><i class="bi bi-graph-up"></i> Indicadores</a>
+</nav>

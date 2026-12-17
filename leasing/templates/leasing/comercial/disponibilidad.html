@@ -1,0 +1,40 @@
+{% extends 'leasing/base_leasing.html' %}
+{% load humanize leasing_tags %}
+{% block titulo %}Disponibilidad{% endblock %}
+{% block contenido %}
+{% include 'leasing/comercial/_nav.html' %}
+<header class="lc-hero">
+  <div><h1><i class="bi bi-door-open me-2"></i>Disponibilidad de locales</h1>
+  <div class="sub">Locales vacíos y contratos próximos a vencer, con su ficha comercial.</div></div>
+  {% if puede_abrir %}<a class="lc-btn" href="{% url 'leasing:comercial_oportunidad_nueva' %}"><i class="bi bi-plus-lg"></i> Nueva oportunidad</a>{% endif %}
+</header>
+
+<section class="lc-kpis">
+  <div class="lc-kpi {% if r.vacios %}aviso{% endif %}"><div class="t">Vacíos hoy</div><div class="v">{{ r.vacios|length }}</div><div class="n">de {{ r.total_unidades }} locales</div></div>
+  <div class="lc-kpi {% if r.vencen_90 %}aviso{% endif %}"><div class="t">Vencen en 90 días</div><div class="v">{{ r.vencen_90|length }}</div></div>
+  <div class="lc-kpi"><div class="t">Vencen en 91–180 días</div><div class="v">{{ r.vencen_180|length }}</div></div>
+  <div class="lc-kpi {% if r.vencidos_ocupados %}alerta{% endif %}"><div class="t">Vencidos-ocupados</div><div class="v">{{ r.vencidos_ocupados|length }}</div><div class="n">sin contrato vigente</div></div>
+</section>
+
+<section class="lc-card">
+  <form method="get" class="lc-filtros">
+    <div><label for="inmueble">Inmueble</label>
+      <select id="inmueble" name="inmueble"><option value="">Todos</option>
+      {% for i in inmuebles %}<option value="{{ i.pk }}" {% if inmueble == i.pk|stringformat:"s" %}selected{% endif %}>{{ i.clave }} · {{ i.nombre }}</option>{% endfor %}</select></div>
+    <button class="lc-btn" type="submit"><i class="bi bi-funnel"></i> Filtrar</button>
+  </form>
+</section>
+
+<section class="lc-card"><h3 class="lc-t">Vacíos</h3>
+  {% include 'leasing/comercial/_tabla_local.html' with items=r.vacios modo='vacio' vacio_msg='No hay locales vacíos.' %}
+</section>
+<section class="lc-card"><h3 class="lc-t">Vencen en los próximos 90 días</h3>
+  {% include 'leasing/comercial/_tabla_local.html' with items=r.vencen_90 modo='vence' vacio_msg='Ninguno vence en 90 días.' %}
+</section>
+<section class="lc-card"><h3 class="lc-t">Vencen entre 91 y 180 días</h3>
+  {% include 'leasing/comercial/_tabla_local.html' with items=r.vencen_180 modo='vence' vacio_msg='Ninguno vence entre 91 y 180 días.' %}
+</section>
+<section class="lc-card"><h3 class="lc-t">Vencidos-ocupados <a class="accion" href="{% url 'leasing:comercial_renovaciones' %}">ver renovaciones</a></h3>
+  {% include 'leasing/comercial/_tabla_local.html' with items=r.vencidos_ocupados modo='ocupado' vacio_msg='Ningún local vencido con ocupación.' %}
+</section>
+{% endblock %}

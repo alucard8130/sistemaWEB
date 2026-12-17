@@ -1,0 +1,154 @@
+{% extends 'leasing/base_leasing.html' %}
+{% load leasing_tags %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block contenido %}
+<header class="lc-hero">
+  <div>
+    <h1><i class="bi bi-file-earmark-plus me-2"></i>{{ titulo }}</h1>
+    <div class="sub">Una sola pantalla: captura, revisa los importes y guarda. El contrato queda en borrador hasta activarlo con el documento firmado.</div>
+  </div>
+  <div class="d-flex gap-2 flex-wrap align-items-center">
+    <a class="lc-btn sec" href="{% if c %}{% url 'leasing:contrato' c.pk %}{% else %}{% url 'leasing:contratos' %}{% endif %}"><i class="bi bi-arrow-left"></i> Cancelar</a>
+    <button class="lc-btn" type="submit" form="form-contrato"><i class="bi bi-check2"></i> Guardar contrato</button>
+  </div>
+</header>
+
+{% if form.non_field_errors %}
+  <div class="lc-msg error">{% for e in form.non_field_errors %}{{ e }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div>
+{% elif form.errors %}
+  <div class="lc-msg error">Revisa los campos marcados.</div>
+{% endif %}
+
+<form method="post" id="form-contrato" novalidate>
+{% csrf_token %}
+<div class="lc-grid-3">
+
+  <div class="lc-col">
+    <section class="lc-card">
+      <h3 class="lc-t">Contrato</h3>
+      {% include 'leasing/_campo.html' with campo=form.rol %}
+      {% include 'leasing/_campo.html' with campo=form.duracion %}
+      <small class="ayuda" id="ayuda-duracion"></small>
+      {% include 'leasing/_campo.html' with campo=form.apoderado %}
+      {% include 'leasing/_campo.html' with campo=form.sucursal_facturacion %}
+    </section>
+
+    <section class="lc-card">
+      <h3 class="lc-t">Local y cliente</h3>
+      {% include 'leasing/_campo.html' with campo=form.unidad %}
+      {% include 'leasing/_campo.html' with campo=form.cliente %}
+      {% include 'leasing/_campo.html' with campo=form.giro %}
+    </section>
+
+    <section class="lc-card" id="bloque-maestro" hidden>
+      <h3 class="lc-t">Contrato maestro</h3>
+      {% include 'leasing/_campo.html' with campo=form.maestro %}
+      {% include 'leasing/_campo.html' with campo=form.m2_subarrendados %}
+      {% include 'leasing/_campo.html' with campo=form.consentimiento %}
+    </section>
+  </div>
+
+  <div class="lc-col">
+    <section class="lc-card">
+      <h3 class="lc-t">Vigencia</h3>
+      <div class="lc-f2">
+        {% include 'leasing/_campo.html' with campo=form.fecha_firma %}
+        {% include 'leasing/_campo.html' with campo=form.periodos_meses %}
+      </div>
+      {% include 'leasing/_campo.html' with campo=form.fecha_inicio_renta %}
+      <div class="lc-resumen" id="res-vigencia">—</div>
+    </section>
+
+    <section class="lc-card">
+      <h3 class="lc-t">Importes <span class="accion">mensuales, sin IVA</span></h3>
+      <div class="lc-f2">
+        {% include 'leasing/_campo.html' with campo=form.renta %}
+        {% include 'leasing/_campo.html' with campo=form.mantenimiento %}
+      </div>
+      <div class="lc-f2">
+        {% include 'leasing/_campo.html' with campo=form.deposito %}
+        {% include 'leasing/_campo.html' with campo=form.deposito_fecha_limite %}
+      </div>
+      <table class="lc-tabla lc-totales">
+        <tr><td>Subtotal mensual</td><td class="num" id="t-sub">$0.00</td></tr>
+        <tr><td>IVA 16 %</td><td class="num" id="t-iva">$0.00</td></tr>
+        <tr class="total"><td>Total mensual</td><td class="num" id="t-total">$0.00</td></tr>
+      </table>
+      <small class="ayuda">El depósito no entra en el total mensual. La facturación sigue haciéndose en Oracle.</small>
+    </section>
+  </div>
+
+  <div class="lc-col">
+    <section class="lc-card">
+      <h3 class="lc-t">Condiciones</h3>
+      {% include 'leasing/_campo.html' with campo=form.tipo_pago %}
+      <div class="lc-f2">
+        {% include 'leasing/_campo.html' with campo=form.plazo_apertura_dias %}
+        {% include 'leasing/_campo.html' with campo=form.tasa_moratoria_pct %}
+      </div>
+      {% include 'leasing/_campo.html' with campo=form.notas %}
+    </section>
+
+    <section class="lc-card">
+      <h3 class="lc-t">Fiador <span class="accion">opcional</span></h3>
+      {% include 'leasing/_campo.html' with campo=form.fiador_nombre %}
+      {% include 'leasing/_campo.html' with campo=form.fiador_direccion %}
+      {% include 'leasing/_campo.html' with campo=form.inmueble_garantia %}
+      {% include 'leasing/_campo.html' with campo=form.registro_publico %}
+    </section>
+  </div>
+
+</div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var money = new Intl.NumberFormat('es-MX', {style: 'currency', currency: 'MXN'});
+  function num(el) { var v = parseFloat(el && el.value); return isNaN(v) ? 0 : v; }
+  function redondea(x) { return Math.round((x + Number.EPSILON) * 100) / 100; }
+  function sumaMeses(d, n) {                       // conserva el día; ajusta a fin de mes
+    var y = d.getFullYear(), m = d.getMonth() + n, dia = d.getDate();
+    var ultimo = new Date(y, m + 1, 0).getDate();
+    return new Date(y, m, Math.min(dia, ultimo));
+  }
+  function fmt(d) { return d.toLocaleDateString('es-MX', {day: '2-digit', month: 'long', year: 'numeric'}); }
+  function fecha(el) { if (!el || !el.value) return null; var p = el.value.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+
+  function recalcula() {
+    var sub = redondea(num($('id_renta')) + num($('id_mantenimiento')));
+    var iva = redondea(sub * 0.16);
+    $('t-sub').textContent = money.format(sub);
+    $('t-iva').textContent = money.format(iva);
+    $('t-total').textContent = money.format(sub + iva);
+
+    var firma = fecha($('id_fecha_firma')), n = parseInt($('id_periodos_meses').value, 10);
+    var res = $('res-vigencia');
+    if (firma && n > 0) {
+      var fin = sumaMeses(firma, n); fin.setDate(fin.getDate() - 1);
+      var txt = 'Vence el <strong>' + fmt(fin) + '</strong> (' + n + ' meses).';
+      var ir = fecha($('id_fecha_inicio_renta'));
+      if (ir && ir > firma) {
+        var dias = Math.round((ir - firma) / 86400000);
+        txt += ' Plazo de gracia: <strong>' + dias + ' días</strong>; la renta empieza el ' + fmt(ir) + '.';
+      }
+      if ($('id_duracion').value === 'MULTIANUAL' && n > 12) {
+        txt += ' Primer ajuste por INPC: ' + fmt(sumaMeses(new Date(firma.getFullYear(), firma.getMonth(), 1), 12)).replace(/^\d+ de /, '') + '.';
+      }
+      res.innerHTML = txt;
+    } else { res.textContent = '—'; }
+
+    var multi = $('id_duracion').value === 'MULTIANUAL';
+    $('ayuda-duracion').textContent = multi
+      ? 'Multianual: renta y mantenimiento se ajustan cada año por INPC (100 % de la inflación de los 12 meses anteriores) a partir del mes 13.'
+      : 'Anual: los importes se mantienen fijos durante la vigencia.';
+    $('bloque-maestro').hidden = $('id_rol').value !== 'SUBARRIENDO';
+  }
+  ['id_renta', 'id_mantenimiento', 'id_fecha_firma', 'id_periodos_meses', 'id_fecha_inicio_renta', 'id_duracion', 'id_rol']
+    .forEach(function (id) { var el = $(id); if (el) { el.addEventListener('input', recalcula); el.addEventListener('change', recalcula); } });
+  recalcula();
+})();
+</script>
+{% endblock %}

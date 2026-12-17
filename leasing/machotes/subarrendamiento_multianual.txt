@@ -1,0 +1,117 @@
+__________
+CONTRATO DE SUBARRENDAMIENTO
+
+QUE CELEBRAN COMO SUBARRENDADORA {{arrendadora}}, REPRESENTADA POR SU APODERADO {{apoderado}} Y POR LA OTRA PARTE {{arrendatario}} COMO SUBARRENDATARIO, DE CONFORMIDAD CON LOS ANTECEDENTES Y CLAUSULAS SIGUIENTES:
+A N T E C E D E N T E S
+
+	I.-	{{arrendadora}}. tomó en arrendamiento el terreno y edificaciones que conforman la Unidad Comercial de la que es parte el local subarrendado objeto de este Contrato con facultades para subarrendar toda o parte de dicha Unidad Comercial. 
+
+    II.-	EL SUBARRENDATARIO manifiesta que conoce y acepta el carácter y facultades antes indicadas de LA SUBARRENDADORA respecto de la Unidad Comercial de la que es parte la localidad subarrendada que es materia de este Contrato.
+
+	Establecido lo anterior, ambas partes deciden someterse y obligarse al tenor de las siguientes:
+C L A U S U L A S
+
+	PRIMERA.- {{arrendadora}} otorga en subarrendamiento y {{arrendatario}}, toma en ese concepto, el local {{local}} de la Unidad Comercial ubicada en {{ubicacion}}, localidad que tiene una superficie aproximada de {{m2}} metros cuadrados.
+
+	SEGUNDA.- Durante el primer año de vigencia de este Contrato, EL SUBARRENDATARIO se obliga a pagar a LA SUBARRENDADORA mensualmente, la cantidad de $ {{renta_ambos}}por concepto de renta y $ {{mant_ambos}} por cooperación de gastos de mantenimiento de las áreas comunes de la Unidad Comercial, ambas cantidades o las que resulten por incrementos siempre serán más el Impuesto al Valor Agregado correspondiente y deberá pagarlas EL SUBARRENDATARIO por adelantado dentro de los primeros cinco días del mes de que se trate, sin necesidad de requerimiento alguno, en el domicilio de LA SUBARRENDADORA señalado en la Cláusula DECIMA OCTAVA, que para todos los efectos legales EL SUBARRENDATARIO manifiesta conocer.
+	
+      La renta y gastos de mantenimiento señalados en el párrafo anterior, se incrementará anualmente a partir del treceavo mes de vigencia del Contrato y durante todo el plazo forzoso de éste establecido en la cláusula siguiente de manera automática en un 100% (cien por ciento) del porcentaje total de la inflación ocurrida en el País, durante los doce meses anteriores determinada por el Banco de México o por el índice o dependencia que los sustituyeren.   Si por alguna razón los índices no pudieran conocerse al momento de aplicar el incremento, EL SUBARRENDATARIO pagará la renta y gastos de mantenimiento conforme al último importe y las diferencias dentro de los cinco días siguientes de que se conozca el incremento.
+	
+         Si al terminar el plazo forzoso del subarrendamiento, establecido en la cláusula siguiente, EL SUBARRENDATARIO no desocupa y devuelve la localidad, a LA SUBARRENDADORA. a partir del siguiente mes y mientras dure esa circunstancia, cualquiera que sea la causa, el monto de la renta y gastos de mantenimiento vigentes en ese momento, se incrementarán desde entonces y sucesivamente de manera anual, en un porcentaje igual al 100% (cien por ciento), sin que por ello deba entenderse novado o prorrogado este contrato e independientemente de las acciones legales que ejercite LA SUBARRENDADORA para obtener la posesión de la localidad. 
+
+	Sin perjuicio de la obligación a cargo de EL SUBARRENDATARIO de efectuar el pago de la renta en los plazos y en el domicilio mencionado en el anterior párrafo, LA SUBARRENDADORA podrá entregar a EL SUBARRENDATARIO formas de depósito para que el pago de la renta y gastos de mantenimiento se efectúen oportunamente mediante depósito en la cuenta número {{cuenta}} del Banco {{banco}}, pero únicamente mediante las formas que a EL SUBARRENDATARIO le entregue LA SUBARRENDADORA, quien deberá dentro de los quince días siguientes de efectuado el depósito, hacerle llegar el comprobante del mismo, para que le entregue recibo fiscal correspondiente.
+
+	Si por cualquier causa EL SUBARRENDATARIO no cuenta con formas de depósito para el pago de las rentas y gastos a su cargo, el pago deberá hacerlo conforme al primer párrafo de la presente cláusula.
+
+	TERCERA.-	El presente Contrato se celebra por un término forzoso de {{plazo}} para ambas partes y al concluir dicho término, EL SUBARRENDATARIO deberá desocupar y entregar a LA SUBARRENDADORA la localidad subarrendada en las mismas buenas condiciones en que la recibe, sin necesidad de requerimiento previo ya que de no hacerlo así a partir del mes siguiente al de la terminación del plazo forzoso, EL SUBARRENDATARIO deberá pagar a LA SUBARRENDADORA como pena convencional, mensualmente una cantidad igual a la que se cause por concepto de renta de acuerdo a la cláusula SEGUNDA anterior, mientras dure su incumplimiento en la desocupación y entrega de lo localidad a la SUBARRENDADORA.
+
+	El plazo del subarrendamiento inicia a partir de la fecha en que se firma este Contrato, sin embargo, la renta convenida empezará a causarse a partir de {{inicio_renta}}, en virtud de que LA SUBARRENDADORA concede a EL SUBARRENDATARIO un plazo de gracia de {{gracia}} días, para que éste último lleve a cabo la adaptación y acondicionamiento de la localidad subarrendada para el giro autorizado..
+
+	Si por cualquier causa EL SUBARRENDATARIO desea dar por terminado anticipadamente el contrato, deberá notificarlo a LA SUBARRENDADORA por escrito con cuando menos 30 (treinta) días de anticipación, exhibiendo el importe de 3 (tres) meses de la renta que se este causando como indemnización, más el de la renta que se cause hasta el término del subarrendamiento y su correspondiente Impuesto al Valor Agregado.
+
+Si por cualquier causa, al concluir el plazo forzoso del SUBARRENDAMIENTO este se tornara por tiempo indefinido, en virtud de la tácita reconducción que del mismo operara, ambas partes acuerdan que cualesquiera de ellas lo podrá dar por terminado, mediante aviso que en ese sentido y por escrito de a la otra parte con 30 días naturales de anticipación, por lo que renuncian expresamente al plazo consignado en él articulo 2478 del Código Civil para el Distrito Federal.
+	
+       CUARTA.- EL SUBARRENDATARIO pagará íntegra toda la renta y gastos de mantenimiento mensuales a su cargo, aún cuando ocupe la localidad solo parte del mes de que se trate, y no podrá retener la renta en ningún caso y bajo ningún título judicial o extrajudicial, ni por falta de composturas o por reparaciones que LA SUBARRENDADORA no hiciera en la localidad subarrendada, y cuando LA SUBARRENDADORA reciba cantidades menores a las estipuladas en este Contrato, o extemporáneamente, las mismas se aplicarán primero al pago de intereses moratorios,  gastos de mantenimiento, Impuesto al Valor Agregado por ambos conceptos y para cubrir el importe de la Pena Convencional, de manera que si hay algún remanente, éste se aplicará como abono al importe de la renta, sin que por ese motivo se entiendan modificados los términos y condiciones del presente Contrato.
+
+    El incumplimiento de EL SUBARRENDATARIO  de cualquiera de los conceptos indicados en el párrafo precedente, en la forma y plazos establecidos para ello, generara a su cargo un interés moratorio a razón del 6% mensual que se calculara durante todo el tiempo del incumplimiento y su importe deberá pagarlo a LA SUBARRENDADORA  juntamente con el Impuesto al Valor Agregado correspondiente.
+
+	QUINTA.-  La localidad se destinará exclusivamente para el giro comercial de {{giro}}, en sentido restrictivo, sin que pueda establecerse una ampliación o variación, ni siquiera a título de anexidad o conexidad, asimismo, EL SUBARRENDATARIO no gozará de exclusividad alguna sobre el giro que se le autoriza ni otro parecido o similar, por lo que LA SUBARRENDADORA tendrá en todo momento el derecho de destinar o subarrendar otros locales del mismo inmueble para que en ellos se establezca negocios parecidos o  similares al de EL SUBARRENDATARIO, quien desde ahora renuncia a hacer cualquier reclamación a LA SUBARRENDADORA o a terceros por tal motivo. 
+
+	SEXTA.-  Queda estipulado que si la Unidad Comercial se constituyera en Régimen de Condominio, EL SUBARRENDATARIO desde ahora se obliga a aceptar y respetar su reglamento así como todas las decisiones que se determinen por la Asamblea del Régimen Condominal y las de su Administración,  y efectuar oportunamente el pago de las cuotas de mantenimiento, de reserva, extraordinarias, publicitarias, promocionales, etcétera que sean aprobadas por la Asamblea de Condóminos en la parte que corresponda al proindiviso que conforma la localidad subarrendada.  
+
+	SEPTIMA.- Todos los trabajos necesarios para la conservación y reparación de la localidad subarrendada serán con cargo y por cuenta de EL SUBARRENDATARIO, quien deberá efectuarlos oportunamente para que al momento de devolverla a LA SUBARRENDADORA se encuentre en perfectas condiciones, de no hacerlo así, LA SUBARRENDADORA mandará a hacer las reparaciones necesarias transmitiendo su costo a EL SUBARRENDATARIO, quien mientras la  ocupe, deberá en todo momento mantener la localidad completamente aseada y con buena presentación, de tal manera que brinde una buena impresión. 
+
+	OCTAVA.- Toda obra de edificación, adaptación, acondicionamiento y remodelación de la localidad subarrendada, aún cuando sea de mejora, requerirá de autorización escrita de LA SUBARRENDADORA, a quien EL SUBARRENDATARIO deberá solicitarla también por escrito acompañando el proyecto y especificaciones de materiales que se emplearan para llevarla a cabo.  LA SUBARRENDADORA podrá aceptar o rechazar la solicitud, sin expresión de causa, dentro de los 30 días hábiles siguientes, pero siempre lo hará por escrito, por lo que cualquier alegación de autorización verbal carecerá de validez. Cuando pasado el indicado plazo no haya respuesta a la solicitud, se entenderá que ha sido negada.
+
+Para que EL SUBARRENDATARIO conozca y cumpla las bases, lineamientos y limitaciones que debe atender en la elaboración del proyecto que para autorización debe presentar a LA SUBARRENDADORA, para los efectos que se señalan en el párrafo precedente, a la firma de este contrato, LA SUBARRENDADORA hace entrega a EL SUBARRENDATARIO del “MANUAL DE ADAPTACION DE LOCALES”, así como del Plano Individual de la Localidad  Subarrendada que se incorporan como anexo “A” de este Contrato. El incumplimiento a los términos de dicho Anexo “A”, constituirá la causal de rescisión prevenida en el inciso n) de la Cláusula Décima Segunda de este instrumento.
+
+	Queda asimismo convenido por ambas partes, que cualquier mejora al bien subarrendado quedará a beneficio del bien subarrendado sin ningún costo para LA SUBARRENDADORA, haya esta autorizado o no, a  llevarla a cabo. Sin embargo cualquier obra que lleve a cabo EL SUBARRENDATARIO sin autorización, será causal de rescisión de este Contrato con el consiguiente pago de daños y perjuicios.
+
+	En todo caso, corresponderá a EL SUBARRENDATARIO, obtener previamente las licencias y permisos correspondientes y entregar una copia de ellos a LA SUBARRENDADORA para que esta le autorice el inicio de los trabajos, no pudiendo hacerlo sin esa autorización. EL SUBARRENDATARIO será siempre, el único responsable por la violación a las leyes y reglamentos respectivos. Obligándose a sacar “en paz y a salvo” a LA SUBARRENDADORA de cualquier problema en que se le involucre.
+
+	NOVENA.-	Corre a cargo de EL SUBARRENDATARIO el pago del servicio de energía eléctrica, derechos por consumo de agua y los conceptos de drenaje y alcantarillado, obligándose a efectuar las contrataciones e instalaciones necesarias, conforme a los Reglamentos y disposiciones vigentes y junto con el pago de la renta deberá entregar a LA SUBARRENDADORA copia del comprobante del pago de dichos servicios, cuya fecha límite para cubrirse haya transcurrido dentro del mes de que se trate, el incumplimiento a esta obligación, por dos meses consecutivos, dará derecho a LA SUBARRENDADORA de rescindir este contrato exigiendo el importe de los servicios no pagados a EL SUBARRENDATARIO.
+
+	DECIMA.-	LA SUBARRENDADORA queda liberada de cualquier daño pérdida o robo que pueda sufrir EL SUBARRENDATARIO, sus empleados, clientes o proveedores en la localidad subarrendada, pasillos o áreas de uso común de la unidad comercial ya que el subarrendamiento que se celebra no incluye servicios de vigilancia,  protección o seguro alguno. Los servicios que al respecto desee tener EL SUBARRENDATARIO, deberá contratarlos por  su cuenta y riesgo exclusivo.
+
+	DECIMA PRIMERA.-  EL SUBARRENDATARIO es responsable del incendio que ocurra en su localidad, aún cuando el mismo provenga de caso fortuito, fuerza mayor o cualquier otra circunstancia.
+
+	DECIMA SEGUNDA.-  Queda prohibido a EL SUBARRENDATARIO y será causa de rescisión de este Contrato, con la consiguiente indemnización de daños y perjuicios de su parte:
+
+	a).	No efectuar el pago oportuno y en la forma convenida de las rentas, gastos de mantenimiento y cuotas que determine en su caso, la Administración del Condominio si es que la Unidad Comercial se afectará a ese régimen de propiedad.  
+	b).	Ceder, traspasar o de cualquiera otra forma trasmitir la posesión de la localidad subarrendada, ya sea temporal o permanentemente.
+	c).	Modificar la estructura, fachada y/o decoración de la localidad subarrendada originalmente construida o autorizada por LA SUBARRENDADORA, sin el previo consentimiento de ésta, que necesariamente debe ser por escrito y firmado por quien tenga facultades para ello. 
+	d).	Almacenar y/o utilizar materiales que por su peso excesivo o naturaleza inflamable o explosiva, pongan en riesgo el bien subarrendado y el conjunto en donde éste se encuentra así como la seguridad de terceros.
+	e).	Instalar cualquier anuncio o letrero en la fachada del bien subarrendado que no haya sido previamente autorizado por escrito de quien tenga facultades de parte de LA SUBARRENDADORA. Para obtener tal autorización EL SUBARRENDATARIO deberá presentar a LA SUBARRENDADORA su solicitud acompañada del proyecto del anuncio o letrero, especificando sus medidas, materiales que se emplearán, forma de iluminación en su caso, contenido palabras, imágenes y símbolos, así como la manera en que quedará instalado, la cual deberá estar avalada por el responsable de su instalación.
+	f).	Utilizar EL SUBARRENDATARIO o sus empleados los pasillos y áreas comunes de la Unidad Comercial, para cualquier propósito distinto al de entrada y salida de la localidad subarrendada, así como efectuar cualquier tipo de propaganda en dichas áreas sin la autorización escrita de LA SUBARRENDADORA. 
+	g).-	No efectuar la apertura al público del giro mercantil que se le autoriza dentro de un plazo máximo de {{apertura}} días naturales, contados a partir de la fecha con que se firma este Contrato o no lo mantenga abierto diariamente de las 10.00 a las 21 horas.
+	h).	La clausura de las obras de adaptación que lleve a cabo EL SUBARRENDATARIO en la localidad subarrendada o del giro comercial que en ella establezca.
+	i).	El inicio por EL SUBARRENDATARIO o en su contra de algún procedimiento conforme a la Ley de Concursos Mercantiles o de naturaleza laboral.
+	j).	Utilizar en cualquier forma las denominaciones MEGA, COMERCIAL MEXICANA, su abreviatura CM o su logotipo en forma de pelicano.
+	k).	Violar en cualquier forma EL SUBARRENDATARIO, sus empleados, proveedores o clientes las disposiciones para el cuidado y funcionamiento del Centro Comercial, que establezca LA SUBARRENDADORA y/o la Administración Condominal si se afectará la Unidad Comercial a ese régimen.
+	l).	No entregar a LA SUBARRENDADORA, en el plazo establecido, el deposito convenido.
+	m).	Utilizar los cajones de estacionamiento en forma privativa, permanente, fuera del horario del Unidad Comercial o para un propósito distinto al establecido en la Cláusula siguiente.
+	n).	Cualquier violación y/o incumplimiento de EL SUBARRENDATARIO a los términos de este Contrato.
+	ñ).	Omitir obtener las licencias, permisos, vistos buenos y autorizaciones necesarias para el legal funcionamiento del giro mercantil autorizado y/o no exhibirle los comprobantes respectivos a LA SUBARRENDADORA dentro de los tres días siguientes a que ésta se lo solicite. 
+	o)	  No efectuar la sustitución de fiador o de inmueble, prevenida en la Cláusula Décima Novena
+
+	DECIMA TERCERA.-   EL SUBARRENDATARIO solo podrá hacer uso del estacionamiento de la Unidad Comercial, para que su clientela estacione sus vehículos en el área destinada al efecto y hasta donde alcance el cupo del mismo, sin embargo, LA SUBARRENDADORA  se reserva el derecho de limitarle o restringirle el área que deban utilizar sus clientes y para el caso de que se decida cobrar por el uso del estacionamiento, EL SUBARRENDATARIO deberá sujetarse a esa disposición, cubriendo la cuota que se establezca, tanto ella como su clientela, proveedores y empleados.
+
+	DECIMA CUARTA.-  El incumplimiento de EL SUBARRENDATARIO a cualquiera de las obligaciones y/o restricciones establecidas a su cargo en este Contrato, será causal de rescisión del mismo que LA SUBARRENDADORA podrá reclamarle además del pago de la Pena Convencional indicada en la cláusula TERCERA, que se causará desde la fecha en que ocurra el incumplimiento, hasta que EL SUBARRENDATARIO desocupe y entregue la localidad subarrendada a LA SUBARRENDADORA.  
+
+	DECIMA QUINTA-	  A la firma de este Contrato o a más tardar el día {{dep_fecha}} EL SUBARRENDATARIO se obliga a entregarle a LA SUBARRENDADORA, la cantidad de ${{dep_num}} ({{dep_letra}}) por concepto de depósito, que le será devuelto sin causa de intereses, al término del Contrato y entrega de la localidad siempre y cuando haya cumplido con todos sus pagos y las obligaciones que a su cargo se establecen en este instrumento legal. Contra la entrega  del deposito, LA SUBARRENDADORA deberá entregar a EL SUBARRENDATARIO el recibo respectivo.
+
+	DECIMA SEXTA.-	Por razones de seguridad y de imagen de las negociaciones establecidas en la Unidad Comercial, EL SUBARRENDATARIO ni sus empleados, clientes o proveedores podrán permanecer en la localidad subarrendada, fuera del horario de las 8:00 AM a las 21:00 PM, diariamente.  Asimismo queda prohibido a EL SUBARRENDATARIO efectuar fuera de ese horario cualquier trabajo u obra en la localidad subarrendada, salvo que obtenga la autorización por escrito de LA SUBARRENDADORA. 
+	
+	DECIMA SEPTIMA.-   Las contratantes manifiestan que como en este documento se ha incorporado todo lo acordado por ellas respecto al subarrendamiento que celebran, cualquier modificación o renovación a sus condiciones y términos deberá otorgarse necesariamente por escrito y por quien demuestre tener facultades para ello, requisitos sin los cuales, carecerá de validez legal toda alegación que pudieran hacer al respecto.
+
+	Asimismo este Contrato renueva y extingue cualquiera otro anterior que hayan celebrado las partes en relación con la misma localidad.
+
+	DECIMA OCTAVA.-    Para todo lo relacionado con el presente Contrato, las partes señalan como su domicilio LA SUBARRENDADORA: {{dom_arrendadora}}; EL SUBARRENDATARIO la localidad arrendada y/o en su defecto {{dom_arrendatario}}, EL FIADOR en {{dom_fiador}}).
+
+	Cuando alguna de las partes se niegue a recibir alguna notificación, la misma surtirá su efecto como si hubiere sido hecha, con la comprobación fehaciente del intento de hacerla.
+
+	DECIMA NOVENA.-	{{fiador}}, se constituye en fiador y deudor solidario de EL SUBARRENDATARIO por todas y cada una de las obligaciones contenidas en este Contrato, renunciando a los beneficios de orden, de excusión y división, aceptando que su responsabilidad no cesará sino hasta que LA SUBARRENDADORA, a satisfacción, reciba la localidad subarrendada y el pago de todo adeudo y que subsistirán sus obligaciones de fiador y deudor solidario, aún después de concluido el término de este Contrato y a pesar de que LA SUBARRENDADORA sin su consentimiento, conceda a EL SUBARRENDATARIO prorrogas o esperas para el cumplimiento de sus obligaciones.
+
+	Asimismo {{fiador}}, manifiesta bajo protesta de decir verdad ser legitima propietaria de {{garantia}}, que se encuentra libre de todo gravamen e inscrito en el Registro Público de la Propiedad {{registro}}   Y que mientras duren sus obligaciones de fiador y deudor solidario, se compromete a comunicar a LA SUBARRENDADORA dentro de los 15 días siguientes de cualquier circunstancia que afecte o ponga en riesgo la propiedad dicho inmueble o la limite, en cuyo caso EL SUBARRENDATARIO deberá dentro de los 10 días siguientes , sustituir a dicho fiador y deudor solidario, a satisfacción de LA SUBARRENDADORA.
+
+      VIGESIMA.-  Las partes contratantes y la fiadora y deudora solidaria, se someten expresamente a la competencia y jurisdicción de los Tribunales de la Ciudad de México, Distrito Federal, así como a las leyes que rigen en esa localidad, renunciando expresamente a cualquier otro fuero distinto que por razón de sus domicilios presentes y futuros o que por la ubicación del bien subarrendado les pudiera corresponder.
+
+	VIGESIMA PRIMERA.-	EL SUBARRENDATARIO reconoce que en ningún caso, LA SUBARRENDADORA será responsable por los daños y perjuicios que pueda él, sus empleados, proveedores o clientes sufrir por los vicios o defectos ocultos o visibles de la construcción de la localidad subarrendada 
+          Leído que fue el presente Contrato y estando las partes conformes con el contenido del mismo, lo firman en tres tantos en la Ciudad de México, Distrito Federal el día {{fecha_firma}}, quedando dos tantos en poder de LA SUBARRENDADORA y uno en poder de EL SUBARRENDATARIO, quien en este acto lo recibe.
+
+
+
+
+
+                     LA SUBARRENDADORA                                                  EL SUBARRENDATARIO                                                  
+
+____________________________________                			____________________________
+{{apoderado}}		
+REPRESENTANTE LEGAL	
+
+
+
+
+EL FIADOR
+
+___________________________________

@@ -1,0 +1,7 @@
+{% load humanize %}<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Relación de pagos {{ c.folio }}</title>
+<style>body{font-family:system-ui,sans-serif;max-width:780px;margin:2rem auto;font-size:14px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #999;padding:.35rem .5rem}th{background:#eee}.n{text-align:right}@media print{.noimp{display:none}}</style></head><body>
+<p class="noimp"><button onclick="window.print()">Imprimir</button></p>
+<h2>Relación de pagos · Contrato {{ c.folio }}</h2><p>{{ c.cliente.razon_social }} · RFC {{ c.cliente.rfc }}<br>{{ empresa.nombre }}</p>
+<table><tr><th>#</th><th>Fecha de factura</th><th class="n">Importe</th><th class="n">IVA</th><th class="n">Total</th><th>Referencia de pago</th></tr>
+{% for p in cobros %}<tr><td>{{ p.n }}</td><td>{{ p.fecha|date:"d/m/Y" }}</td><td class="n">${{ p.importe|floatformat:2|intcomma }}</td><td class="n">${{ p.iva|floatformat:2|intcomma }}</td><td class="n">${{ p.total|floatformat:2|intcomma }}</td><td><code>{{ p.referencia }}</code></td></tr>
+{% empty %}<tr><td colspan="6">Faltan periodos o fechas para calcular los cobros.</td></tr>{% endfor %}</table></body></html>

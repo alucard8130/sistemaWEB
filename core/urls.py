@@ -1,5 +1,4 @@
 
-from principal import views_facturacion_membresia as facturacion_membresia_views
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
@@ -131,6 +130,7 @@ from presupuestos.views import (
     exportar_matriz_presupuesto_ingresos_excel,
 )
 from principal import views
+from principal import views_facturacion_membresia as facturacion_membresia_views
 from principal.forms import EmpresaAuthenticationForm
 from principal.views import (
     actualizar_ticket,
@@ -448,6 +448,8 @@ urlpatterns = [
     path('escuelas/', include('escuelas.urls')),
     ## Leasing ##
     path('leasing/', include('leasing.urls')),
+    ## Préstamos a condominios ##
+    path('prestamos/', include('prestamos.urls')),
 ]
 
     

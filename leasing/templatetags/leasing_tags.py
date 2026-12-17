@@ -7,6 +7,7 @@ register = template.Library()
 _BADGES = {
     # contrato
     "BORRADOR": "lc-b-gris", "ACTIVO": "lc-b-ok", "EN_RENOVACION": "lc-b-aviso", "TERMINADO": "lc-b-gris",
+    "VENCIDO_OCUPADO": "lc-b-alerta", "RETENIDO": "lc-b-aviso", "PROVISORIO": "lc-b-info",
     # partida
     "PROYECTADA": "lc-b-info", "APROBADA": "lc-b-ok", "FACTURADA": "lc-b-ok", "COBRADA": "lc-b-ok",
     "CANCELADA": "lc-b-gris",
