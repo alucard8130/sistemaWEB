@@ -106,9 +106,10 @@ class AsignarTurnosForm(forms.Form):
         initial='trabajo', label="El primer día del rango",
     )
     pasar_a_rotativo = forms.BooleanField(
-        required=False, initial=True,
+        required=False, initial=False,
         label="Poner a estos empleados en modo rotativo",
-        help_text="Así, los días sin turno asignado cuentan como descanso y no generan falta.",
+        help_text="Solo para personal de turnos rotativos: los días sin turno asignado cuentan como descanso y no generan falta. "
+                  "Si es horario de oficina, déjalo sin marcar: se usa el horario y los días laborales de su ficha.",
     )
 
     def __init__(self, *args, empresa, **kwargs):
