@@ -1,15 +1,16 @@
 """Cálculo del perfil financiero de un condominio con los datos que GESAC ya
-tiene (cuotas facturadas, pagos y gastos) y evaluación de una solicitud.
+tiene (cuotas y otros ingresos facturados y cobrados, pagos de gastos y caja chica) y evaluación de una solicitud.
 
 Todo es de solo lectura sobre las tablas existentes."""
 from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.utils import timezone
 
-from facturacion.models import Factura, Pago
-from gastos.models import Gasto
+from facturacion.models import CobroOtrosIngresos, Factura, FacturaOtrosIngresos, Pago
+from caja_chica.models import GastoCajaChica, ValeCaja
+from gastos.models import PagoGasto
 
 CERO = Decimal("0")
 DOS = Decimal("0.01")
@@ -67,25 +68,56 @@ def perfil_financiero(empresa, hoy=None):
     hoy = hoy or timezone.localdate()
     desde = hoy - timedelta(days=365)
 
+    # --- Facturado: cuotas (Factura) + otros ingresos (FacturaOtrosIngresos) ---
     facturas = Factura.objects.filter(empresa=empresa, activo=True).exclude(estatus="cancelada")
-    facturado = _d(facturas.filter(fecha_emision__gte=desde).aggregate(t=Sum("monto"))["t"])
+    facturas_oi = FacturaOtrosIngresos.objects.filter(empresa=empresa, activo=True).exclude(estatus="cancelada")
+    facturado_cuotas = _d(facturas.filter(fecha_emision__gte=desde).aggregate(t=Sum("monto"))["t"])
+    facturado_oi = _d(facturas_oi.filter(fecha_emision__gte=desde).aggregate(t=Sum("monto"))["t"])
+    facturado = facturado_cuotas + facturado_oi
 
-    cobrado = _d(
-        Pago.objects.filter(empresa=empresa, fecha_pago__gte=desde, fecha_pago__lte=hoy)
+    # --- Cobrado: igual que el reporte de flujo de efectivo de GESAC ---
+    # Pagos de cuotas (incluye depósitos identificados sin factura, como anticipos
+    # o rendimientos, y los depósitos por identificar) + cobros de otros ingresos.
+    pagos = (
+        Pago.objects.filter(fecha_pago__gte=desde, fecha_pago__lte=hoy)
         .exclude(forma_pago__in=FORMAS_PAGO_EXCLUIDAS)
+        .filter(
+            Q(factura__empresa=empresa)
+            | Q(factura__isnull=True, empresa=empresa)  # identificados o por identificar
+        )
+    )
+    cobrado_cuotas = _d(pagos.aggregate(t=Sum("monto"))["t"])
+    cobrado_oi = _d(
+        CobroOtrosIngresos.objects.filter(
+            factura__empresa=empresa, fecha_cobro__gte=desde, fecha_cobro__lte=hoy)
+        .exclude(forma_cobro__in=FORMAS_PAGO_EXCLUIDAS)
         .aggregate(t=Sum("monto"))["t"]
     )
+    cobrado = cobrado_cuotas + cobrado_oi
 
-    gastos = _d(
-        Gasto.objects.filter(empresa=empresa, fecha__gte=desde, fecha__lte=hoy)
-        .exclude(estatus="cancelada")
+    # --- Gastos: solo lo realmente pagado, como el flujo de efectivo de GESAC ---
+    # Pagos de gastos (PagoGasto, no las solicitudes) + gastos y vales de caja chica.
+    gastos_pagados = _d(
+        PagoGasto.objects.filter(gasto__empresa=empresa, fecha_pago__gte=desde, fecha_pago__lte=hoy)
         .aggregate(t=Sum("monto"))["t"]
     )
+    gastos_caja_chica = _d(
+        GastoCajaChica.objects.filter(fondeo__empresa=empresa, fecha__gte=desde, fecha__lte=hoy)
+        .aggregate(t=Sum("importe"))["t"]
+    ) + _d(
+        ValeCaja.objects.filter(fondeo__empresa=empresa, fecha__gte=desde, fecha__lte=hoy)
+        .aggregate(t=Sum("importe"))["t"]
+    )
+    gastos = gastos_pagados + gastos_caja_chica
 
+    # --- Cartera vencida: cuotas y otros ingresos pendientes ya vencidos, menos sus abonos ---
     vencidas = facturas.filter(estatus="pendiente", fecha_vencimiento__lt=hoy)
-    vencido_bruto = _d(vencidas.aggregate(t=Sum("monto"))["t"])
+    vencidas_oi = facturas_oi.filter(estatus="pendiente", fecha_vencimiento__lt=hoy)
+    vencido_bruto = _d(vencidas.aggregate(t=Sum("monto"))["t"]) + _d(vencidas_oi.aggregate(t=Sum("monto"))["t"])
     abonado_a_vencidas = _d(
         Pago.objects.filter(factura__in=vencidas).aggregate(t=Sum("monto"))["t"]
+    ) + _d(
+        CobroOtrosIngresos.objects.filter(factura__in=vencidas_oi).aggregate(t=Sum("monto"))["t"]
     )
     cartera_vencida = max(vencido_bruto - abonado_a_vencidas, CERO)
 
@@ -96,7 +128,9 @@ def perfil_financiero(empresa, hoy=None):
     return {
         "desde": desde.isoformat(), "hasta": hoy.isoformat(),
         "facturado_12m": str(_q(facturado)), "cobrado_12m": str(_q(cobrado)),
-        "gastos_12m": str(_q(gastos)), "cartera_vencida": str(_q(cartera_vencida)),
+        "facturado_otros_ingresos_12m": str(_q(facturado_oi)), "cobrado_otros_ingresos_12m": str(_q(cobrado_oi)),
+        "gastos_12m": str(_q(gastos)), "gastos_caja_chica_12m": str(_q(gastos_caja_chica)),
+        "cartera_vencida": str(_q(cartera_vencida)),
         "morosidad_pct": str(morosidad_pct), "cobranza_pct": str(cobranza_pct),
         "flujo_mensual": str(flujo_mensual),
         "meses_con_datos": _meses_con_datos(empresa, desde),
@@ -104,7 +138,8 @@ def perfil_financiero(empresa, hoy=None):
 
 
 def _meses_con_datos(empresa, desde):
-    fechas = Factura.objects.filter(empresa=empresa, fecha_emision__gte=desde).dates("fecha_emision", "month")
+    fechas = set(Factura.objects.filter(empresa=empresa, fecha_emision__gte=desde).dates("fecha_emision", "month"))
+    fechas |= set(FacturaOtrosIngresos.objects.filter(empresa=empresa, fecha_emision__gte=desde).dates("fecha_emision", "month"))
     return len(fechas)
 
 

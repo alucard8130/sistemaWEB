@@ -5,10 +5,11 @@ from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
+from caja_chica.models import FondeoCajaChica, GastoCajaChica, ValeCaja
 from clientes.models import Cliente
 from empresas.models import Empresa
-from facturacion.models import Factura, Pago
-from gastos.models import Gasto, GrupoGasto, SubgrupoGasto, TipoGasto
+from facturacion.models import CobroOtrosIngresos, Factura, FacturaOtrosIngresos, Pago, TipoOtroIngreso
+from gastos.models import Gasto, GrupoGasto, PagoGasto, SubgrupoGasto, TipoGasto
 from principal.models import PerfilUsuario
 
 from . import services
@@ -27,7 +28,10 @@ def _crear_usuario(empresa, username, superuser=False):
 
 
 def _cargar_historial(empresa, meses=12, cuota=10000, cobrar=True, vencidas=0):
-    """12 meses de cuotas de $10,000 (todas cobradas), más `vencidas` facturas sin pagar."""
+    """12 meses de cuotas de $10,000 (todas cobradas), más `vencidas` facturas sin pagar.
+    Además: otros ingresos de $5,000 cobrados (y uno vencido de $2,000 si hay `vencidas`),
+    un depósito por identificar de $3,000, un gasto de $24,000 pagado solo en $12,000
+    y caja chica con un gasto de $2,000 y un vale de $1,000."""
     cliente = Cliente.objects.create(empresa=empresa, nombre="Local 1")
     hoy = date.today()
     for i in range(meses):
@@ -46,7 +50,22 @@ def _cargar_historial(empresa, meses=12, cuota=10000, cobrar=True, vencidas=0):
     grupo = GrupoGasto.objects.create(nombre=f"G-{empresa.pk}")
     sub = SubgrupoGasto.objects.create(grupo=grupo, nombre="S")
     tipo = TipoGasto.objects.create(empresa=empresa, subgrupo=sub, nombre="Limpieza")
-    Gasto.objects.create(empresa=empresa, tipo_gasto=tipo, fecha=hoy - timedelta(days=20), monto=24000)
+    gasto = Gasto.objects.create(empresa=empresa, tipo_gasto=tipo, fecha=hoy - timedelta(days=20), monto=24000)
+    PagoGasto.objects.create(gasto=gasto, fecha_pago=hoy - timedelta(days=15), monto=12000)
+    fondeo = FondeoCajaChica.objects.create(
+        empresa=empresa, numero_cheque="CH1", importe_cheque=10000, fecha=hoy - timedelta(days=25), saldo=7000)
+    GastoCajaChica.objects.create(fondeo=fondeo, descripcion="Papelería", importe=2000, fecha=hoy - timedelta(days=10))
+    ValeCaja.objects.create(fondeo=fondeo, descripcion="Vale", importe=1000, fecha=hoy - timedelta(days=9))
+    tipo_oi = TipoOtroIngreso.objects.create(empresa=empresa, nombre="Estacionamiento")
+    oi = FacturaOtrosIngresos.objects.create(
+        empresa=empresa, cliente=cliente, tipo_ingreso=tipo_oi, folio="OI-1",
+        fecha_vencimiento=hoy + timedelta(days=5), monto=5000, estatus="cobrada")
+    CobroOtrosIngresos.objects.create(factura=oi, fecha_cobro=hoy - timedelta(days=2), monto=5000)
+    Pago.objects.create(fecha_pago=hoy - timedelta(days=3), monto=3000, empresa=empresa, identificado=False)
+    if vencidas:
+        FacturaOtrosIngresos.objects.create(
+            empresa=empresa, cliente=cliente, tipo_ingreso=tipo_oi, folio="OI-2",
+            fecha_vencimiento=hoy - timedelta(days=30), monto=2000, estatus="pendiente")
 
 
 class CalculoTests(TestCase):
@@ -66,11 +85,18 @@ class CalculoTests(TestCase):
         empresa = _crear_empresa()
         _cargar_historial(empresa, vencidas=1)
         perfil = services.perfil_financiero(empresa)
-        self.assertEqual(Decimal(perfil["facturado_12m"]), Decimal("130000.00"))
-        self.assertEqual(Decimal(perfil["cobrado_12m"]), Decimal("120000.00"))
-        self.assertEqual(Decimal(perfil["gastos_12m"]), Decimal("24000.00"))
-        self.assertEqual(Decimal(perfil["cartera_vencida"]), Decimal("10000.00"))
-        self.assertEqual(Decimal(perfil["flujo_mensual"]), Decimal("8000.00"))
+        # 12 cuotas + 1 vencida + otros ingresos (5,000 + 2,000)
+        self.assertEqual(Decimal(perfil["facturado_12m"]), Decimal("137000.00"))
+        self.assertEqual(Decimal(perfil["facturado_otros_ingresos_12m"]), Decimal("7000.00"))
+        # 12 cuotas cobradas + depósito por identificar + cobro de otros ingresos
+        self.assertEqual(Decimal(perfil["cobrado_12m"]), Decimal("128000.00"))
+        self.assertEqual(Decimal(perfil["cobrado_otros_ingresos_12m"]), Decimal("5000.00"))
+        # solo lo pagado del gasto (12,000 de 24,000) + caja chica (2,000 gasto + 1,000 vale)
+        self.assertEqual(Decimal(perfil["gastos_12m"]), Decimal("15000.00"))
+        self.assertEqual(Decimal(perfil["gastos_caja_chica_12m"]), Decimal("3000.00"))
+        # cuota vencida 10,000 + otro ingreso vencido 2,000
+        self.assertEqual(Decimal(perfil["cartera_vencida"]), Decimal("12000.00"))
+        self.assertEqual(Decimal(perfil["flujo_mensual"]), Decimal("9416.67"))
 
     def test_evaluar_aprueba_rechaza_y_revisa(self):
         empresa = _crear_empresa()
