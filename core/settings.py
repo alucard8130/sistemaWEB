@@ -74,6 +74,7 @@ INSTALLED_APPS = [
     "arrendamientos",
     "escuelas",
     "leasing",
+    "prestamos",
 ]
 
 
@@ -108,6 +109,7 @@ TEMPLATES = [
                 "acceso_empresas.context_processors.alertas_portal_context",  # nuevo context processor para exponer las alertas del portal en todos los templates
                 "principal.context_processors.stripe_context",  # nuevo context processor para exponer la clave pública de Stripe en todos los templates
                 "notificaciones_sistema.context_processors.notificaciones_sistema_context",  # nuevo context processor para exponer las notificaciones del sistema en todos los templates
+                "prestamos.context_processors.prestamos_context",  # expone si el programa de préstamos está activo (menú Mi cuenta)
             ],
         },
     },
@@ -324,4 +326,4 @@ LOGGING = {
         'handlers': ['console'],
         'level': 'INFO',
     },
-}
+}

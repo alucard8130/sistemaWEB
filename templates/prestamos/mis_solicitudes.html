@@ -1,0 +1,40 @@
+{% extends 'prestamos/_base.html' %}
+{% load humanize %}
+{% block titulo %}Mis solicitudes de préstamo{% endblock %}
+{% block encabezado %}Mis solicitudes de préstamo{% endblock %}
+{% block subencabezado %}{{ empresa.nombre }}{% endblock %}
+
+{% block contenido %}
+<div class="pr-card">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="m-0">Historial</h6>
+        <a href="{% url 'solicitar_prestamo' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Nueva solicitud</a>
+    </div>
+    {% if solicitudes %}
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead><tr><th>Fecha</th><th>Proyecto</th><th class="text-end">Monto</th><th>Plazo</th><th>Estatus</th><th></th></tr></thead>
+            <tbody>
+            {% for s in solicitudes %}
+                <tr>
+                    <td>{{ s.fecha_solicitud|date:"d/m/Y" }}</td>
+                    <td>{{ s.proyecto }}</td>
+                    <td class="text-end">${{ s.monto_solicitado|floatformat:2|intcomma }}</td>
+                    <td>{{ s.plazo_meses }} meses</td>
+                    <td>
+                        {% if s.estatus == 'aprobada' %}<span class="badge bg-success">Aprobada</span>
+                        {% elif s.estatus == 'rechazada' %}<span class="badge bg-danger">Rechazada</span>
+                        {% elif s.estatus == 'cancelada' %}<span class="badge bg-secondary">Cancelada</span>
+                        {% else %}<span class="badge bg-info text-dark">En revisión</span>{% endif %}
+                    </td>
+                    <td class="text-end"><a href="{% url 'detalle_solicitud_prestamo' s.pk %}" class="btn btn-outline-secondary btn-sm">Ver</a></td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-muted mb-0">Todavía no has enviado solicitudes.</p>
+    {% endif %}
+</div>
+{% endblock %}

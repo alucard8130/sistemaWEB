@@ -1,0 +1,100 @@
+{% extends 'prestamos/_base.html' %}
+{% load humanize %}
+{% block titulo %}Solicitar un préstamo{% endblock %}
+{% block encabezado %}Solicitar un préstamo{% endblock %}
+{% block subencabezado %}{{ empresa.nombre }} — financiamiento para proyectos que generan ahorro o ingreso.{% endblock %}
+
+{% block contenido %}
+{% if not parametros.activo %}
+<div class="alert alert-warning">El programa está apagado para los clientes. Tú lo ves porque eres administrador; actívalo en <a href="{% url 'parametros_prestamo' %}">Parámetros de préstamos</a>.</div>
+{% endif %}
+
+<div class="pr-card">
+    <h6><i class="bi bi-graph-up me-1"></i>Datos de GESAC que se usarán (últimos 12 meses)</h6>
+    <div class="row g-3 mt-1">
+        <div class="col-6 col-md-3"><div class="pr-kpi-label">Facturado</div><div class="pr-kpi">${{ perfil.facturado_12m|floatformat:2|intcomma }}</div></div>
+        <div class="col-6 col-md-3"><div class="pr-kpi-label">Cobrado</div><div class="pr-kpi">${{ perfil.cobrado_12m|floatformat:2|intcomma }}</div></div>
+        <div class="col-6 col-md-3"><div class="pr-kpi-label">Gastos</div><div class="pr-kpi">${{ perfil.gastos_12m|floatformat:2|intcomma }}</div></div>
+        <div class="col-6 col-md-3"><div class="pr-kpi-label">Flujo mensual promedio</div><div class="pr-kpi">${{ perfil.flujo_mensual|floatformat:2|intcomma }}</div></div>
+        <div class="col-6 col-md-3"><div class="pr-kpi-label">Cartera vencida</div><div class="pr-kpi">${{ perfil.cartera_vencida|floatformat:2|intcomma }}</div></div>
+        <div class="col-6 col-md-3"><div class="pr-kpi-label">Morosidad</div><div class="pr-kpi">{{ perfil.morosidad_pct }}%</div></div>
+        <div class="col-6 col-md-3"><div class="pr-kpi-label">Cobranza</div><div class="pr-kpi">{{ perfil.cobranza_pct }}%</div></div>
+        <div class="col-6 col-md-3"><div class="pr-kpi-label">Meses con facturación</div><div class="pr-kpi">{{ perfil.meses_con_datos }}</div></div>
+    </div>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="pr-card">
+    {% csrf_token %}
+    <h6><i class="bi bi-pencil-square me-1"></i>Tu solicitud</h6>
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="row g-3">
+        <div class="col-md-8">
+            <label class="form-label" for="{{ form.proyecto.id_for_label }}">{{ form.proyecto.label }}</label>
+            {{ form.proyecto }}{{ form.proyecto.errors }}
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="{{ form.monto_solicitado.id_for_label }}">{{ form.monto_solicitado.label }}</label>
+            {{ form.monto_solicitado }}{{ form.monto_solicitado.errors }}
+        </div>
+        <div class="col-12">
+            <label class="form-label" for="{{ form.descripcion.id_for_label }}">{{ form.descripcion.label }}</label>
+            {{ form.descripcion }}{{ form.descripcion.errors }}
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="{{ form.plazo_meses.id_for_label }}">{{ form.plazo_meses.label }} (máx. {{ parametros.plazo_max_meses }})</label>
+            {{ form.plazo_meses }}{{ form.plazo_meses.errors }}
+        </div>
+        <div class="col-md-8">
+            <label class="form-label" for="{{ form.ahorro_mensual_estimado.id_for_label }}">{{ form.ahorro_mensual_estimado.label }}</label>
+            {{ form.ahorro_mensual_estimado }}{{ form.ahorro_mensual_estimado.errors }}
+        </div>
+        <div class="col-12">
+            <label class="form-label" for="{{ form.acta_asamblea.id_for_label }}">{{ form.acta_asamblea.label }}</label>
+            {{ form.acta_asamblea }}{{ form.acta_asamblea.errors }}
+            <div class="form-text">Adjúntala antes de enviar: si solo calculas, el archivo no se conserva.</div>
+        </div>
+        <div class="col-12">
+            <div class="form-check">
+                {{ form.acepta_uso_datos }}
+                <label class="form-check-label" for="{{ form.acepta_uso_datos.id_for_label }}">{{ form.acepta_uso_datos.label }}</label>
+            </div>
+            {{ form.acepta_uso_datos.errors }}
+        </div>
+    </div>
+    <div class="d-flex gap-2 mt-3">
+        <button type="submit" name="accion" value="calcular" class="btn btn-outline-primary"><i class="bi bi-calculator me-1"></i>Calcular</button>
+        <button type="submit" name="accion" value="enviar" class="btn btn-primary"><i class="bi bi-send me-1"></i>Enviar solicitud</button>
+    </div>
+</form>
+
+{% if resultado %}
+<div class="pr-card">
+    <h6><i class="bi bi-clipboard-data me-1"></i>Pre-evaluación <span class="text-muted fw-normal">(no es una aprobación; la decisión la toma una persona)</span></h6>
+    <div class="row g-3 mt-1">
+        <div class="col-6 col-md-3"><div class="pr-kpi-label">Pago mensual (sin IVA)</div><div class="pr-kpi">${{ resultado.pago_mensual|floatformat:2|intcomma }}</div></div>
+        <div class="col-6 col-md-3"><div class="pr-kpi-label">Pago máximo con IVA</div><div class="pr-kpi">${{ resultado.pago_con_iva_max|floatformat:2|intcomma }}</div></div>
+        <div class="col-6 col-md-3"><div class="pr-kpi-label">El proyecto cubre el pago</div><div class="pr-kpi">{{ resultado.cobertura_proyecto }}x</div></div>
+        <div class="col-6 col-md-3"><div class="pr-kpi-label">Flujo + proyecto cubren</div><div class="pr-kpi">{{ resultado.cobertura_total }}x</div></div>
+    </div>
+    <div class="mt-3">
+        Resultado preliminar:
+        {% if resultado.recomendacion == 'aprobar' %}<span class="badge bg-success">Cumple los criterios</span>
+        {% elif resultado.recomendacion == 'revisar' %}<span class="badge bg-warning text-dark">Requiere revisión</span>
+        {% else %}<span class="badge bg-danger">No cumple por ahora</span>{% endif %}
+    </div>
+    {% if resultado.motivos %}
+    <ul class="mt-2 mb-0">{% for m in resultado.motivos %}<li>{{ m }}</li>{% endfor %}</ul>
+    {% endif %}
+    <div class="table-responsive mt-3">
+        <table class="table table-sm table-striped align-middle mb-0">
+            <thead><tr><th>Mes</th><th class="text-end">Saldo inicial</th><th class="text-end">Interés</th><th class="text-end">IVA</th><th class="text-end">Capital</th><th class="text-end">Pago total</th><th class="text-end">Saldo final</th></tr></thead>
+            <tbody>
+            {% for f in resultado.calendario %}
+                <tr><td>{{ f.mes }}</td><td class="text-end">${{ f.saldo_inicial|floatformat:2|intcomma }}</td><td class="text-end">${{ f.interes|floatformat:2|intcomma }}</td><td class="text-end">${{ f.iva|floatformat:2|intcomma }}</td><td class="text-end">${{ f.capital|floatformat:2|intcomma }}</td><td class="text-end">${{ f.pago_total|floatformat:2|intcomma }}</td><td class="text-end">${{ f.saldo_final|floatformat:2|intcomma }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

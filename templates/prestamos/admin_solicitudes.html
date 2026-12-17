@@ -1,0 +1,46 @@
+{% extends 'prestamos/_base.html' %}
+{% load humanize %}
+{% block titulo %}Solicitudes de préstamo{% endblock %}
+{% block encabezado %}Solicitudes de préstamo{% endblock %}
+{% block subencabezado %}Todas las empresas; solo tú como prestamista puedes decidir.{% endblock %}
+
+{% block contenido %}
+<div class="pr-card">
+    <form method="get" class="d-flex gap-2 align-items-center mb-3">
+        <label class="form-label m-0">Estatus</label>
+        <select name="estatus" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+            <option value="" {% if not estatus %}selected{% endif %}>Todas</option>
+            {% for valor, nombre in estatus_choices %}<option value="{{ valor }}" {% if valor == estatus %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+        </select>
+        <a href="{% url 'parametros_prestamo' %}" class="btn btn-outline-secondary btn-sm ms-auto"><i class="bi bi-sliders me-1"></i>Parámetros</a>
+    </form>
+    {% if solicitudes %}
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead><tr><th>Fecha</th><th>Empresa</th><th>Proyecto</th><th class="text-end">Monto</th><th>Plazo</th><th>Cobertura</th><th>Pre-evaluación</th><th>Estatus</th><th></th></tr></thead>
+            <tbody>
+            {% for s in solicitudes %}
+                <tr>
+                    <td>{{ s.fecha_solicitud|date:"d/m/Y" }}</td>
+                    <td>{{ s.empresa.nombre }}</td>
+                    <td>{{ s.proyecto }}</td>
+                    <td class="text-end">${{ s.monto_solicitado|floatformat:2|intcomma }}</td>
+                    <td>{{ s.plazo_meses }}m</td>
+                    <td>{{ s.cobertura_proyecto }}x / {{ s.cobertura_total }}x</td>
+                    <td>
+                        {% if s.recomendacion == 'aprobar' %}<span class="badge bg-success">Aprobar</span>
+                        {% elif s.recomendacion == 'revisar' %}<span class="badge bg-warning text-dark">Revisar</span>
+                        {% else %}<span class="badge bg-danger">Rechazar</span>{% endif %}
+                    </td>
+                    <td>{{ s.get_estatus_display }}</td>
+                    <td class="text-end"><a href="{% url 'detalle_solicitud_prestamo' s.pk %}" class="btn btn-outline-primary btn-sm">Abrir</a></td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-muted mb-0">No hay solicitudes con ese estatus.</p>
+    {% endif %}
+</div>
+{% endblock %}
