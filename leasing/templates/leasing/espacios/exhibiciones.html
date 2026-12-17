@@ -1,0 +1,15 @@
+{% extends 'leasing/base_leasing.html' %}
+{% block titulo %}Exhibiciones{% endblock %}
+{% block contenido %}
+{% include 'leasing/espacios/_nav.html' %}
+<header class="lc-hero"><div><h1><i class="bi bi-columns-gap me-2"></i>Catálogo de exhibiciones</h1><div class="sub">Lo que se puede rentar dentro de las sucursales</div></div></header>
+{% if puede %}<section class="lc-card"><form method="post" class="lc-filtros" novalidate>{% csrf_token %}
+  <div><label for="id_codigo">Código</label>{{ form.codigo }}{% for e in form.codigo.errors %}<small class="err">{{ e }}</small>{% endfor %}</div>
+  <div><label for="id_descripcion">Descripción</label>{{ form.descripcion }}</div>
+  <div><label for="id_linea_negocio">Línea</label>{{ form.linea_negocio }}</div>
+  <button class="lc-btn" type="submit"><i class="bi bi-plus-lg"></i> Agregar</button></form></section>{% endif %}
+<section class="lc-card"><div class="lc-tabla-wrap"><table class="lc-tabla"><thead><tr><th>Código</th><th>Descripción</th><th>Línea</th><th>Activa</th><th></th></tr></thead><tbody>
+{% for x in items %}<tr><td><strong>{{ x.codigo }}</strong></td><td>{{ x.descripcion }}</td><td>{{ x.get_linea_negocio_display }}</td><td>{% if x.activo %}Sí{% else %}No{% endif %}</td>
+<td>{% if perms.leasing.change_exhibicion %}<form method="post" action="{% url 'leasing:espacios_exhibicion_toggle' x.pk %}">{% csrf_token %}<button class="lc-btn sec chico" type="submit">{% if x.activo %}Desactivar{% else %}Activar{% endif %}</button></form>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5" class="lc-vacio">Sin exhibiciones. Agrega la primera.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

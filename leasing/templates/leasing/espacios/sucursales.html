@@ -1,0 +1,15 @@
+{% extends 'leasing/base_leasing.html' %}
+{% block titulo %}Sucursales{% endblock %}
+{% block contenido %}
+{% include 'leasing/espacios/_nav.html' %}
+<header class="lc-hero"><div><h1><i class="bi bi-shop-window me-2"></i>Sucursales</h1><div class="sub">Solo las activas aparecen al crear líneas de contrato</div></div></header>
+{% if puede %}<section class="lc-card"><form method="post" class="lc-filtros" novalidate>{% csrf_token %}
+  <div><label for="id_clave">Número</label>{{ form.clave }}{% for e in form.clave.errors %}<small class="err">{{ e }}</small>{% endfor %}</div>
+  <div><label for="id_nombre">Nombre</label>{{ form.nombre }}</div>
+  <div><label for="id_entidad_federativa">Entidad federativa</label>{{ form.entidad_federativa }}</div>
+  <button class="lc-btn" type="submit"><i class="bi bi-plus-lg"></i> Agregar</button></form></section>{% endif %}
+<section class="lc-card"><div class="lc-tabla-wrap"><table class="lc-tabla"><thead><tr><th>Número</th><th>Nombre</th><th>Entidad</th><th>Activa</th><th></th></tr></thead><tbody>
+{% for s in items %}<tr><td><strong>{{ s.clave }}</strong></td><td>{{ s.nombre }}</td><td>{{ s.entidad_federativa }}</td><td>{% if s.activo %}Sí{% else %}No{% endif %}</td>
+<td>{% if puede_editar %}<form method="post" action="{% url 'leasing:espacios_sucursal_toggle' s.pk %}">{% csrf_token %}<button class="lc-btn sec chico" type="submit">{% if s.activo %}Desactivar{% else %}Activar{% endif %}</button></form>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5" class="lc-vacio">Sin sucursales.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

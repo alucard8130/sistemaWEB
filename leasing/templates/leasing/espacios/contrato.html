@@ -1,0 +1,93 @@
+{% extends 'leasing/base_leasing.html' %}
+{% load humanize leasing_tags %}
+{% block titulo %}{% if c %}Espacios {{ c.folio }}{% else %}Nuevo contrato de espacios{% endif %}{% endblock %}
+{% block contenido %}
+{% include 'leasing/espacios/_nav.html' %}
+<header class="lc-hero">
+  <div><h1><i class="bi bi-grid-3x3-gap me-2"></i>{% if c %}Contrato {{ c.folio }}{% else %}Nuevo contrato de espacios{% endif %}</h1>
+  <div class="sub">{% if c %}<span class="lc-b {% if estatus_ef == 'AUTORIZADO' %}lc-b-ok{% elif estatus_ef == 'INCOMPLETO' %}lc-b-aviso{% elif estatus_ef == 'VENCIDO' %}lc-b-alerta{% else %}lc-b-gris{% endif %}">{{ estatus_ef|title }}</span> · {{ c.get_tipo_display }} · capturado {{ c.fecha_captura|date:"d/m/Y" }}{% else %}Folio {{ folio_nuevo }} (consecutivo automático){% endif %}</div></div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a class="lc-btn sec" href="{% url 'leasing:espacios' %}">Contratos</a>
+    {% if c %}
+      <a class="lc-btn sec" href="{% url 'leasing:espacio_imprimir' c.pk %}" target="_blank" rel="noopener"><i class="bi bi-printer"></i> Imprimir contrato</a>
+      <a class="lc-btn sec" href="{% url 'leasing:espacio_pagos' c.pk %}" target="_blank" rel="noopener"><i class="bi bi-receipt"></i> Relación de pagos</a>
+      {% if puede_crear %}<form method="post" action="{% url 'leasing:espacio_copiar' c.pk %}">{% csrf_token %}<button class="lc-btn sec" type="submit"><i class="bi bi-files"></i> Copiar</button></form>{% endif %}
+      {% if puede_autorizar and c.estatus == 'INCOMPLETO' %}<form method="post" action="{% url 'leasing:espacio_accion' c.pk 'autorizar' %}">{% csrf_token %}<button class="lc-btn" type="submit"><i class="bi bi-check2-circle"></i> Autorizar</button></form>{% endif %}
+      {% if puede_autorizar and c.estatus == 'AUTORIZADO' %}<form method="post" action="{% url 'leasing:espacio_accion' c.pk 'reabrir' %}">{% csrf_token %}<button class="lc-btn sec" type="submit">Regresar a incompleto</button></form>{% endif %}
+    {% endif %}
+  </div>
+</header>
+{% if c and c.estatus == 'CANCELADO' %}<div class="lc-msg error">Cancelado el {{ c.fecha_cancelacion|date:"d/m/Y" }}: {{ c.motivo_cancelacion }}</div>{% endif %}
+{% if form.non_field_errors %}<div class="lc-msg error">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>{% endif %}
+
+<form method="post" id="f-esp" novalidate>{% csrf_token %}
+<fieldset {% if c and not puede_editar %}disabled{% endif %} style="border:0;padding:0;margin:0">
+<div class="lc-grid-2">
+  <section class="lc-card"><h3 class="lc-t">Cliente</h3>
+    {% include 'leasing/_campo.html' with campo=form.tipo %}
+    {% include 'leasing/_campo.html' with campo=form.cliente %}
+    {% if not c %}<div class="lc-f2">{% include 'leasing/_campo.html' with campo=form.razon_social %}{% include 'leasing/_campo.html' with campo=form.rfc %}</div>{% endif %}
+    <div class="lc-f2">{% include 'leasing/_campo.html' with campo=form.telefono %}{% include 'leasing/_campo.html' with campo=form.email %}</div>
+    {% include 'leasing/_campo.html' with campo=form.apoderado_legal %}
+    {% include 'leasing/_campo.html' with campo=form.marca_giro %}
+  </section>
+  <section class="lc-card"><h3 class="lc-t">Vigencia y facturación</h3>
+    <div class="lc-f2">{% include 'leasing/_campo.html' with campo=form.fecha_firma %}{% include 'leasing/_campo.html' with campo=form.fecha_inicio %}</div>
+    <div class="lc-f2">{% include 'leasing/_campo.html' with campo=form.tipo_periodo %}{% include 'leasing/_campo.html' with campo=form.periodos %}</div>
+    <div class="lc-f2"><div class="lc-f"><label>Fecha de terminación</label><div class="lc-in" style="background:#f3f4f6">{% if c and c.fecha_termino %}{{ c.fecha_termino|date:"d/m/Y" }}{% else %}se calcula al guardar{% endif %}</div></div>{% include 'leasing/_campo.html' with campo=form.tipo_facturacion %}</div>
+    <div class="lc-f2">{% include 'leasing/_campo.html' with campo=form.seccion %}{% include 'leasing/_campo.html' with campo=form.categoria %}</div>
+    {% include 'leasing/_campo.html' with campo=form.subcategoria %}
+  </section>
+</div>
+<section class="lc-card"><h3 class="lc-t">Características y comentarios</h3>
+  {% include 'leasing/_campo.html' with campo=form.caracteristicas %}{% include 'leasing/_campo.html' with campo=form.comentarios %}
+</section>
+</fieldset>
+{% if not c or puede_editar %}<button class="lc-btn" type="submit"><i class="bi bi-save"></i> {% if c %}Guardar cambios{% else %}Guardar contrato{% endif %}</button>{% endif %}
+</form>
+
+{% if c %}
+<section class="lc-card" style="margin-top:1rem"><h3 class="lc-t">Líneas del contrato</h3>
+  {% if form_lineas %}
+  <form method="post" action="{% url 'leasing:espacio_lineas' c.pk %}" class="lc-filtros" novalidate>{% csrf_token %}
+    <div><label for="id_exhibicion">Exhibición</label>{{ form_lineas.exhibicion }}</div>
+    <div><label for="id_sucursales">Sucursales (números, con coma)</label>{{ form_lineas.sucursales }}</div>
+    <div><label>{{ form_lineas.todas }} Todas</label></div>
+    <div><label for="id_precio">Precio</label>{{ form_lineas.precio }}</div>
+    <div><label for="id_cantidad">Cantidad</label>{{ form_lineas.cantidad }}</div>
+    <button class="lc-btn" type="submit"><i class="bi bi-plus-lg"></i> Crear líneas</button>
+  </form>
+  {% endif %}
+  <div class="lc-tabla-wrap"><table class="lc-tabla">
+    <thead><tr><th>Sucursal</th><th>Exhibición</th><th class="num">Precio</th><th class="num">Cantidad</th><th class="num">Importe</th><th class="num">Importe + IVA</th><th></th></tr></thead><tbody>
+    {% for ln in lineas %}<tr>
+      <td>{{ ln.sucursal.clave }} · {{ ln.sucursal.nombre }}</td><td>{{ ln.exhibicion.codigo }} <span class="suave">{{ ln.exhibicion.descripcion }}</span></td>
+      {% if puede_editar %}
+      <td class="num" colspan="2"><form method="post" action="{% url 'leasing:espacio_linea' c.pk ln.pk %}" class="d-flex gap-1 justify-content-end">{% csrf_token %}
+        <input name="precio" value="{{ ln.precio|stringformat:'.2f' }}" size="9" class="lc-in" aria-label="Precio"><input name="cantidad" value="{{ ln.cantidad|stringformat:'.2f' }}" size="5" class="lc-in" aria-label="Cantidad"><button class="lc-btn sec chico" type="submit">Guardar</button></form></td>
+      {% else %}<td class="num">${{ ln.precio|floatformat:2|intcomma }}</td><td class="num">{{ ln.cantidad|floatformat:2 }}</td>{% endif %}
+      <td class="num">${{ ln.importe|floatformat:2|intcomma }}</td><td class="num">${{ ln.importe_con_iva|floatformat:2|intcomma }}</td>
+      <td>{% if puede_editar %}<form method="post" action="{% url 'leasing:espacio_linea_borrar' c.pk ln.pk %}">{% csrf_token %}<button class="lc-btn sec chico" type="submit" aria-label="Quitar línea"><i class="bi bi-trash"></i></button></form>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="7" class="lc-vacio">Sin líneas: elige la exhibición y las sucursales y pulsa «Crear líneas».</td></tr>{% endfor %}</tbody>
+    <tfoot><tr><td colspan="4" class="num">Subtotal</td><td class="num">${{ c.subtotal|floatformat:2|intcomma }}</td><td></td><td></td></tr>
+    <tr><td colspan="4" class="num">IVA {{ c.tasa_iva|floatformat:2 }}</td><td class="num">${{ c.iva|floatformat:2|intcomma }}</td><td></td><td></td></tr>
+    <tr><td colspan="4" class="num"><strong>Total</strong></td><td class="num"><strong>${{ c.total|floatformat:2|intcomma }}</strong></td><td></td><td></td></tr></tfoot></table></div>
+</section>
+
+<div class="lc-grid-2">
+<section class="lc-card"><h3 class="lc-t">Facturación prevista ({{ cobros|length }} cobro{{ cobros|length|pluralize }})</h3>
+  {% for p in cobros|slice:":6" %}<div class="d-flex justify-content-between"><span>{{ p.n }}. {{ p.fecha|date:"d/m/Y" }}</span><span>${{ p.total|floatformat:2|intcomma }}</span></div>
+  {% empty %}<p class="suave">Captura periodos y fechas para calcular los cobros.</p>{% endfor %}
+  {% if cobros|length > 6 %}<p class="suave">… ver la relación de pagos completa.</p>{% endif %}
+</section>
+<section class="lc-card"><h3 class="lc-t">Cancelar y bitácora</h3>
+  {% if puede_autorizar and c.estatus != 'CANCELADO' %}
+  <form method="post" action="{% url 'leasing:espacio_accion' c.pk 'cancelar' %}" class="lc-filtros">{% csrf_token %}
+    <div><label for="fc">Fecha de cancelación</label><input id="fc" type="date" name="fecha"></div>
+    <div><label for="mc">Motivo</label><input id="mc" name="motivo" size="28"></div>
+    <button class="lc-btn sec" type="submit">Cancelar contrato</button></form>{% endif %}
+  <ul class="suave" style="font-size:.8rem;padding-left:1rem">{% for h in historial %}<li>{{ h.creado_en|date:"d/m/Y H:i" }} · {{ h.accion }} · {{ h.usuario|default:"" }}</li>{% endfor %}</ul>
+</section>
+</div>
+{% endif %}
+{% endblock %}

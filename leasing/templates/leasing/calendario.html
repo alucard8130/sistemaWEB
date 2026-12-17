@@ -8,6 +8,7 @@
   <div>
     <a class="lc-btn sec" href="?mes={{ mes_ant|date:'Y-m' }}&estado={{ estado }}&sentido={{ sentido }}">‹ {{ mes_ant|date:"M" }}</a>
     <a class="lc-btn sec" href="?mes={{ mes_sig|date:'Y-m' }}&estado={{ estado }}&sentido={{ sentido }}">{{ mes_sig|date:"M" }} ›</a>
+    {% if perm_aprobar %}<a class="lc-btn" href="{% url 'leasing:exportar_oracle' %}?mes={{ mes|date:'Y-m' }}" title="Rentas aprobadas del mes, listas para Oracle"><i class="bi bi-box-arrow-down"></i> Archivo para Oracle</a>{% endif %}
   </div>
 </header>
 

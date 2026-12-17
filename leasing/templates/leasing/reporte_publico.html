@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Reportar una falla</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#f5f6f8;margin:0;color:#1d2433}
+main{max-width:520px;margin:0 auto;padding:1rem}
+.c{background:#fff;border-radius:12px;padding:1.2rem;box-shadow:0 1px 4px #0001}
+h1{font-size:1.25rem;margin:.2rem 0 .1rem} .s{color:#667;font-size:.9rem;margin-bottom:1rem}
+label{display:block;font-weight:600;margin:.8rem 0 .25rem;font-size:.9rem}
+input,select,textarea{width:100%;box-sizing:border-box;padding:.65rem;border:1px solid #c9ced8;border-radius:8px;font-size:1rem}
+button{margin-top:1.2rem;width:100%;padding:.8rem;border:0;border-radius:8px;background:#A5532E;color:#fff;font-size:1rem;font-weight:600}
+.e{background:#fde8e8;color:#9b1c1c;padding:.7rem;border-radius:8px;margin-bottom:.8rem}
+.t{position:absolute;left:-9999px}
+</style></head><body><main><div class="c">
+{% if listo %}
+  <h1>¡Gracias! Recibimos tu reporte</h1>
+  <p class="s">Folio <strong>{{ folio }}</strong>. El equipo de mantenimiento lo revisará y se pondrá en contacto contigo.</p>
+{% else %}
+  <h1>Reportar una falla</h1><div class="s">{{ local }}</div>
+  {% if error %}<div class="e">{{ error }}</div>{% endif %}
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}
+    <div class="t" aria-hidden="true"><label>No llenar<input name="web" tabindex="-1" autocomplete="off"></label></div>
+    <label for="tipo">Tipo de falla</label>
+    <select id="tipo" name="tipo" required>{% for k, n in tipos %}<option value="{{ k }}" {% if datos.tipo == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+    <label for="descripcion">¿Qué pasó?</label><textarea id="descripcion" name="descripcion" rows="4" required>{{ datos.descripcion }}</textarea>
+    <label for="foto">Foto (opcional)</label><input id="foto" type="file" name="foto" accept="image/*">
+    <label for="nombre">Tu nombre</label><input id="nombre" name="nombre" value="{{ datos.nombre }}" required>
+    <label for="contacto">Teléfono o correo</label><input id="contacto" name="contacto" value="{{ datos.contacto }}" required>
+    <button type="submit">Enviar reporte</button>
+  </form>
+{% endif %}
+</div></main></body></html>

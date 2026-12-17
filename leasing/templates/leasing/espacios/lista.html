@@ -1,0 +1,38 @@
+{% extends 'leasing/base_leasing.html' %}
+{% load humanize leasing_tags %}
+{% block titulo %}Renta de espacios{% endblock %}
+{% block contenido %}
+{% include 'leasing/espacios/_nav.html' %}
+<header class="lc-hero">
+  <div><h1><i class="bi bi-grid-3x3-gap me-2"></i>Renta de espacios comerciales y promocionales</h1>
+  <div class="sub">{{ total }} contrato{{ total|pluralize }} · exhibiciones en sucursales, por días o meses</div></div>
+  <div class="d-flex gap-2 flex-wrap">
+    {% if perms.leasing.autorizar_contratoespacio %}
+    <form method="get" action="{% url 'leasing:espacios_oracle' %}" class="d-flex gap-1"><input type="month" name="mes" value="{{ mes }}" class="lc-in" aria-label="Mes del archivo"><button class="lc-btn sec" type="submit"><i class="bi bi-download"></i> Archivo Oracle AR</button></form>
+    {% endif %}
+    {% if puede_crear %}<a class="lc-btn" href="{% url 'leasing:espacio_nuevo' %}"><i class="bi bi-plus-lg"></i> Nuevo contrato</a>{% endif %}
+  </div>
+</header>
+<section class="lc-card">
+  <form method="get" class="lc-filtros">
+    <div><label for="q">Buscar</label><input id="q" name="q" value="{{ q }}" placeholder="Folio, cliente o marca" size="26"></div>
+    <div><label for="linea">Línea</label><select id="linea" name="linea"><option value="">Todas</option>{% for k, n in lineas %}<option value="{{ k }}" {% if linea == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+    <div><label for="estatus">Estatus</label><select id="estatus" name="estatus"><option value="">Todos</option>{% for k, n in estatuses %}<option value="{{ k }}" {% if estatus == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+    <div><label for="sucursal">Sucursal</label><select id="sucursal" name="sucursal"><option value="">Todas</option>{% for s in sucursales %}<option value="{{ s.pk }}" {% if suc == s.pk|stringformat:"s" %}selected{% endif %}>{{ s.clave }} · {{ s.nombre }}</option>{% endfor %}</select></div>
+    <div><label for="td">Termina desde</label><input id="td" type="date" name="termino_desde" value="{{ desde }}"></div>
+    <div><label for="th">hasta</label><input id="th" type="date" name="termino_hasta" value="{{ hasta }}"></div>
+    <button class="lc-btn" type="submit"><i class="bi bi-search"></i> Buscar</button>
+  </form>
+</section>
+<section class="lc-card"><div class="lc-tabla-wrap"><table class="lc-tabla">
+  <thead><tr><th>Folio</th><th>Tipo</th><th>Estatus</th><th>Cliente</th><th>Sucursales</th><th>Vigencia</th><th class="num">Subtotal</th></tr></thead><tbody>
+  {% for c in filas %}<tr>
+    <td><a href="{% url 'leasing:espacio' c.pk %}"><strong>{{ c.folio }}</strong></a></td>
+    <td>{{ c.get_tipo_display }}</td>
+    <td><span class="lc-b {% if c.estatus_ef == 'AUTORIZADO' %}lc-b-ok{% elif c.estatus_ef == 'INCOMPLETO' %}lc-b-aviso{% elif c.estatus_ef == 'VENCIDO' %}lc-b-alerta{% else %}lc-b-gris{% endif %}">{{ c.estatus_ef|title }}</span></td>
+    <td>{{ c.cliente.razon_social }}{% if c.marca_giro %}<div class="suave" style="font-size:.76rem">{{ c.marca_giro }}</div>{% endif %}</td>
+    <td>{{ c.lineas.all|length }}</td>
+    <td>{% if c.fecha_inicio %}{{ c.fecha_inicio|date:"d/m/Y" }} – {{ c.fecha_termino|date:"d/m/Y"|default:"…" }}{% else %}—{% endif %}</td>
+    <td class="num">${{ c.subtotal|floatformat:2|intcomma }}</td></tr>
+  {% empty %}<tr><td colspan="7" class="lc-vacio">Sin contratos con esos filtros.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

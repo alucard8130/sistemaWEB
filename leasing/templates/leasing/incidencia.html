@@ -1,0 +1,92 @@
+{% extends 'leasing/base_leasing.html' %}
+{% load humanize leasing_tags %}
+{% block titulo %}Incidencia #{{ inc.pk }}{% endblock %}
+{% block contenido %}
+<header class="lc-hero">
+  <div><h1><i class="bi bi-tools me-2"></i>Incidencia #{{ inc.pk }}</h1>
+  <div class="sub">{{ inc.inmueble.nombre }}{% if inc.unidad %} · local {{ inc.unidad.clave }}{% endif %} · {{ inc.get_tipo_display }}</div></div>
+  <a class="lc-btn sec" href="{% url 'leasing:incidencias' %}"><i class="bi bi-arrow-left"></i> Bandeja</a>
+</header>
+
+{% if hist %}
+<div class="lc-msg {% if hist.sugiere_fondo %}error{% else %}info{% endif %}"><i class="bi bi-arrow-repeat"></i>
+  Es la <strong>{{ hist.n }}ª</strong> falla de «{{ inc.get_tipo_display }}» en {% if inc.unidad %}este local{% else %}este inmueble{% endif %} en los últimos 12 meses
+  (costo acumulado ${{ hist.costo|floatformat:2|intcomma }}).
+  {% if hist.sugiere_fondo %}Conviene evaluar una reparación de fondo en lugar de seguir resolviendo cada reporte.{% endif %}
+  {% if hist.anteriores %}<br><span class="suave">Anteriores:
+    {% for a in hist.anteriores %}<a href="{% url 'leasing:incidencia' a.pk %}">#{{ a.pk }} ({{ a.fecha_reporte|date:"d/m/Y" }})</a>{% if not forloop.last %}, {% endif %}{% endfor %}</span>{% endif %}
+</div>
+{% endif %}
+{% if sugerencia %}
+<div class="lc-msg info"><i class="bi bi-lightbulb"></i> <strong>Clasificación sugerida:</strong> {{ sugerencia.tipo_nombre }} · prioridad {{ sugerencia.prioridad_nombre }}
+  <span class="suave">(por «{{ sugerencia.motivos|join:", " }}»)</span>
+  <form method="post" action="{% url 'leasing:incidencia_reclasificar' inc.pk %}" style="display:inline">{% csrf_token %}
+    <input type="hidden" name="tipo" value="{{ sugerencia.tipo }}"><input type="hidden" name="prioridad" value="{{ sugerencia.prioridad }}">
+    <button class="lc-btn sec chico" type="submit">Aplicar</button></form>
+  <span class="suave">Es una sugerencia por palabras del reporte; tú decides.</span>
+</div>
+{% endif %}
+<div class="lc-grid-2">
+<section class="lc-card"><h3 class="lc-t">Reporte</h3>
+  <p><span class="lc-b {{ inc.estado|badge }}">{{ inc.get_estado_display }}</span>
+     <span class="lc-b {{ inc.prioridad|badge }}">{{ inc.get_prioridad_display }}</span></p>
+  <p style="white-space:pre-wrap">{{ inc.descripcion }}</p>
+  <dl class="lc-dl">
+    <dt>Reportó</dt><dd>{{ inc.reportante_nombre|default:"—" }} · {{ inc.get_origen_display }}{% if inc.reportante_contacto %} · {{ inc.reportante_contacto }}{% endif %}</dd>
+    <dt>Fecha</dt><dd>{{ inc.fecha_reporte|date:"d/m/Y" }}</dd>
+    <dt>Fecha límite</dt><dd {% if es_vencida %}style="color:#b42318;font-weight:600"{% endif %}>{{ limite|date:"d/m/Y" }}{% if es_vencida %} · fuera de tiempo{% endif %}</dd>
+    {% if inc.contrato %}<dt>Contrato</dt><dd>{% if perms.leasing.view_contrato %}<a href="{% url 'leasing:contrato' inc.contrato.pk %}">{{ inc.contrato.folio }}</a>{% else %}{{ inc.contrato.folio }}{% endif %}</dd>{% endif %}
+  </dl>
+  {% for f in fotos_reporte %}<a href="{{ f.archivo.url }}" target="_blank" rel="noopener"><img src="{{ f.archivo.url }}" alt="Foto del reporte" style="height:90px;border-radius:6px;margin:.2rem"></a>{% endfor %}
+  <form method="post" action="{% url 'leasing:incidencia_foto' inc.pk %}" enctype="multipart/form-data" class="d-flex gap-2 mt-2">{% csrf_token %}
+    <input type="file" name="fotos" accept="image/*" multiple class="lc-in"><button class="lc-btn sec chico" type="submit">Agregar foto</button></form>
+</section>
+
+<section class="lc-card"><h3 class="lc-t">Atención</h3>
+  {% if atender %}
+  <form method="post" action="{% url 'leasing:incidencia_atender' inc.pk %}" novalidate>{% csrf_token %}
+    <div class="lc-f2">{% include 'leasing/_campo.html' with campo=atender.prioridad %}{% include 'leasing/_campo.html' with campo=atender.fecha_compromiso %}</div>
+    <div class="lc-f2">{% include 'leasing/_campo.html' with campo=atender.ejecutor %}{% include 'leasing/_campo.html' with campo=atender.proveedor %}</div>
+    <div class="lc-f2">{% include 'leasing/_campo.html' with campo=atender.naturaleza %}{% include 'leasing/_campo.html' with campo=atender.responsable_costo %}</div>
+    {% include 'leasing/_campo.html' with campo=atender.costo_estimado %}
+    <button class="lc-btn" type="submit">{% if inc.estado == 'ABIERTA' %}Tomar y poner en proceso{% else %}Actualizar{% endif %}</button>
+  </form>
+  {% else %}
+  <dl class="lc-dl">
+    <dt>La atiende</dt><dd>{{ inc.get_ejecutor_display }}{% if inc.proveedor %} · {{ inc.proveedor }}{% endif %}</dd>
+    <dt>Gasto</dt><dd>{{ inc.get_naturaleza_gasto_display }} · paga: {{ inc.get_responsable_costo_display }}</dd>
+    <dt>Estimado / real</dt><dd>${{ inc.costo_estimado|floatformat:2|intcomma }} / ${{ inc.costo_real|floatformat:2|intcomma }}</dd>
+    {% if inc.fecha_cierre %}<dt>Cierre</dt><dd>{{ inc.fecha_cierre|date:"d/m/Y" }}</dd>{% endif %}
+    {% if inc.resolucion %}<dt>Resolución</dt><dd style="white-space:pre-wrap">{{ inc.resolucion }}</dd>{% endif %}
+  </dl>
+  {% for f in fotos_cierre %}<a href="{{ f.archivo.url }}" target="_blank" rel="noopener"><img src="{{ f.archivo.url }}" alt="Evidencia de cierre" style="height:90px;border-radius:6px;margin:.2rem"></a>{% endfor %}
+  {% endif %}
+</section>
+</div>
+
+{% if cerrar %}
+<section class="lc-card"><h3 class="lc-t">Cerrar</h3>
+  <form method="post" action="{% url 'leasing:incidencia_cerrar' inc.pk %}" enctype="multipart/form-data" novalidate>{% csrf_token %}
+    {% include 'leasing/_campo.html' with campo=cerrar.resolucion %}
+    <div class="lc-f2">{% include 'leasing/_campo.html' with campo=cerrar.costo_real %}{% include 'leasing/_campo.html' with campo=cerrar.responsable_costo %}</div>
+    <label for="fotos-c" class="lc-lbl">Fotos de evidencia (opcional)</label>
+    <input type="file" id="fotos-c" name="fotos" accept="image/*" multiple class="lc-in">
+    <div class="d-flex gap-2 mt-2"><button class="lc-btn" type="submit">Cerrar incidencia</button></div>
+  </form>
+  <form method="post" action="{% url 'leasing:incidencia_cancelar' inc.pk %}" class="d-flex gap-2 mt-3">{% csrf_token %}
+    <input name="motivo" class="lc-in" placeholder="Motivo para cancelar (duplicada, no procede…)"><button class="lc-btn sec" type="submit">Cancelar incidencia</button></form>
+</section>
+{% endif %}
+
+{% if inc.partida_recuperacion %}
+<section class="lc-card"><h3 class="lc-t">Cobro al locatario</h3>
+  <p>Recuperación de reparaciones por <strong>${{ inc.partida_recuperacion.monto|floatformat:2|intcomma }}</strong> en el calendario del contrato
+  ({{ inc.partida_recuperacion.get_estado_display }}).</p></section>
+{% elif cobrar %}
+<section class="lc-card"><h3 class="lc-t">Cobrar al locatario</h3>
+  <p class="suave">La reparación es del locatario: se agrega al calendario como ingreso «recuperación de reparaciones» para aprobarse y salir en el archivo de Oracle AR.</p>
+  <form method="post" action="{% url 'leasing:incidencia_cobrar' inc.pk %}" class="d-flex gap-2 align-items-end">{% csrf_token %}
+    {% include 'leasing/_campo.html' with campo=cobrar.monto %}<button class="lc-btn" type="submit">Generar cobro</button></form>
+</section>
+{% endif %}
+{% endblock %}

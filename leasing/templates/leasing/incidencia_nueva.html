@@ -1,0 +1,29 @@
+{% extends 'leasing/base_leasing.html' %}
+{% block titulo %}Reportar falla{% endblock %}
+{% block contenido %}
+<header class="lc-hero">
+  <div><h1><i class="bi bi-exclamation-triangle me-2"></i>Reportar una falla</h1><div class="sub">Llega de inmediato a la bandeja del gerente de mantenimiento.</div></div>
+  <div class="d-flex gap-2"><a class="lc-btn sec" href="{% url 'leasing:incidencias' %}">Cancelar</a>
+  <button class="lc-btn" type="submit" form="f-inc"><i class="bi bi-send"></i> Enviar reporte</button></div>
+</header>
+{% if form.non_field_errors %}<div class="lc-msg error">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>
+{% elif form.errors %}<div class="lc-msg error">Revisa los campos marcados.</div>{% endif %}
+<form method="post" id="f-inc" enctype="multipart/form-data" novalidate>{% csrf_token %}
+  <div class="lc-grid-2">
+    <section class="lc-card"><h3 class="lc-t">Dónde</h3>
+      {% include 'leasing/_campo.html' with campo=form.unidad %}
+      {% include 'leasing/_campo.html' with campo=form.inmueble %}
+      <div class="lc-f2">{% include 'leasing/_campo.html' with campo=form.tipo %}{% include 'leasing/_campo.html' with campo=form.prioridad %}</div>
+    </section>
+    <section class="lc-card"><h3 class="lc-t">Quién reporta</h3>
+      {% include 'leasing/_campo.html' with campo=form.origen %}
+      <div class="lc-f2">{% include 'leasing/_campo.html' with campo=form.reportante_nombre %}{% include 'leasing/_campo.html' with campo=form.reportante_contacto %}</div>
+    </section>
+  </div>
+  <section class="lc-card"><h3 class="lc-t">Detalle</h3>
+    {% include 'leasing/_campo.html' with campo=form.descripcion %}
+    <label for="fotos" class="lc-lbl">Fotos (opcional, JPG/PNG/WEBP hasta 5 MB)</label>
+    <input type="file" id="fotos" name="fotos" accept="image/*" multiple class="lc-in">
+  </section>
+</form>
+{% endblock %}
