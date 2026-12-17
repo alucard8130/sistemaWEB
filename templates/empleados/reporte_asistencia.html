@@ -232,7 +232,7 @@
                         <tbody>
                             {% for inc in detalle_incidencias %}
                             <tr>
-                                <td>{{ inc.fecha|date:"d/m/Y" }}</td>
+                                <td>{{ inc.fecha|date:"d/m/Y" }}{% if inc.fecha_fin and inc.fecha_fin != inc.fecha %} <span class="text-muted">al {{ inc.fecha_fin|date:"d/m/Y" }}</span>{% endif %}</td>
                                 <td><span class="badge bg-secondary">{{ inc.get_tipo_display }}</span></td>
                                 <td class="small">{{ inc.descripcion|default:"—" }}</td>
                             </tr>
