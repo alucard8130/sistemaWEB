@@ -350,6 +350,7 @@
               {% endif %}
             </ul>
           </li>
+          {% if empresa_actual.segmento == 'comercial' %}
           {% if request.user.is_staff or empresa_actual.precio_sanitario or empresa_actual.precio_papel or empresa_actual.precio_toalla %}
           <li class="nav-item dropdown">
               <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="Sanitarios">
@@ -372,6 +373,7 @@
                   <li><a class="dropdown-item reporte-link" href="{% url 'lista_casetas_sanitario' %}"><i class="bi bi-display me-2"></i>Configuar Casetas</a></li>
               </ul>
           </li>
+          {% endif %}
           {% endif %}
         {% endif %}
           <!-- Menu exclusivo para Escuelas -->
