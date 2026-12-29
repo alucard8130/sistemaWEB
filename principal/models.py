@@ -59,6 +59,7 @@ class AuditoriaCambio(models.Model):
         ('local', 'Local Comercial'),
         ('area', 'Área Común'),
         ('factura', 'Factura'),
+        ('pago', 'Depósito por identificar'),
     ]
     modelo = models.CharField(max_length=20, choices=MODELOS_AUDITABLES)
     objeto_id = models.PositiveIntegerField()

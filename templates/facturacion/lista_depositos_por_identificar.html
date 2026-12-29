@@ -97,6 +97,9 @@
                     <a href="{% url 'identificar_deposito' pago.id %}" class="btn btn-sm btn-success reporte-link">
                         Identificar
                     </a>
+                    <a href="{% url 'eliminar_deposito_por_identificar' pago.id %}" class="btn btn-sm btn-outline-danger reporte-link" title="Eliminar si se registró por error">
+                        <i class="bi bi-trash"></i> Eliminar
+                    </a>
                 {% endif %} 
                 </td>
             </tr>

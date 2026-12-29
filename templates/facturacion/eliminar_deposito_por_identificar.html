@@ -1,0 +1,60 @@
+{% load static %}
+{% load humanize %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="UTF-8">
+    <title>Eliminar depósito por identificar</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Rubik&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+    {% include 'navbar.html' %}
+    {% include 'loading_overlay.html' %}
+
+<div class="container mt-4" style="max-width: 640px;">
+    <h3>Eliminar depósito por identificar</h3>
+    <p class="text-muted">Usa esta opción solo si el depósito se registró por error. Quedará constancia en la auditoría.</p>
+
+    <ul class="list-group mb-3">
+        <li class="list-group-item"><strong>Monto:</strong> ${{ pago.monto|floatformat:2|intcomma }}</li>
+        <li class="list-group-item"><strong>Fecha:</strong> {{ pago.fecha_pago|date:"d/m/Y" }}</li>
+        <li class="list-group-item"><strong>Cuenta:</strong>
+            {% if pago.cuenta_bancaria %}{{ pago.cuenta_bancaria.get_banco_display }} - {{ pago.cuenta_bancaria.numero_cuenta|slice:"-4:" }}{% else %}No especificada{% endif %}
+        </li>
+        <li class="list-group-item"><strong>Forma:</strong> {{ pago.get_forma_pago_display }}</li>
+        <li class="list-group-item"><strong>Observaciones:</strong> {{ pago.observaciones|default:"-" }}</li>
+    </ul>
+
+    {% if error %}
+        <div class="alert alert-danger">{{ error }}</div>
+        <a href="{% url 'lista_depositos_por_identificar' %}" class="btn btn-secondary reporte-link">Volver</a>
+    {% else %}
+        <form method="post">
+            {% csrf_token %}
+            <div class="mb-3">
+                <label class="form-label" for="{{ form.motivo.id_for_label }}">{{ form.motivo.label }}</label>
+                <select name="motivo" id="{{ form.motivo.id_for_label }}" class="form-select">
+                    {% for valor, texto in form.fields.motivo.choices %}
+                    <option value="{{ valor }}">{{ texto }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="{{ form.comentario.id_for_label }}">{{ form.comentario.label }}</label>
+                {{ form.comentario }}
+            </div>
+            <button type="submit" class="btn btn-danger">Eliminar depósito</button>
+            <a href="{% url 'lista_depositos_por_identificar' %}" class="btn btn-secondary reporte-link">Cancelar</a>
+        </form>
+    {% endif %}
+</div>
+
+    {% include 'tool_bar.html' %}
+    <script src="{% static 'js/script.js' %}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
