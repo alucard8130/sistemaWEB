@@ -217,9 +217,24 @@ def notificaciones_sistema_context(request):
         n.leida = n.id in ids_leidas
  
     no_leidas_count = sum(1 for n in activas if not n.leida) + len(alertas_automaticas)
+
+    # Banner de novedades (pantalla de inicio): la ultima novedad reciente
+    # (nueva funcion o mejora) que el usuario aun no ha leido. Al cerrarlo se
+    # marca como leida (la misma marca de la campana), asi que no se repite.
+    limite_banner = timezone.now() - timedelta(days=21)
+    banner_novedad = next(
+        (
+            n for n in activas
+            if not n.leida
+            and n.tipo in ('nueva_funcion', 'mejora')
+            and n.fecha_creacion >= limite_banner
+        ),
+        None,
+    )
  
     return {
         'notif_sistema_count': no_leidas_count,
         'notif_sistema_recientes': activas,
         'alertas_automaticas': alertas_automaticas,
+        'banner_novedad': banner_novedad,
     }

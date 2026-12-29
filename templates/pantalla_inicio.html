@@ -106,6 +106,34 @@
 {% include 'navbar.html' %}
 {% include 'loading_overlay.html' %}
 
+{% if banner_novedad %}
+<div id="banner-novedad" class="container-fluid px-3 mt-3">
+  <div class="alert alert-primary d-flex align-items-start gap-2 mb-0 shadow-sm" role="alert" style="border-left:5px solid #0d6efd;">
+    <i class="bi bi-megaphone-fill fs-5"></i>
+    <div class="flex-grow-1">
+      <strong>{{ banner_novedad.titulo }}</strong>
+      <div style="white-space:pre-line;">{{ banner_novedad.mensaje }}</div>
+    </div>
+    <button type="button" class="btn-close" aria-label="Cerrar" id="banner-novedad-cerrar"></button>
+  </div>
+</div>
+<script>
+document.getElementById('banner-novedad-cerrar').addEventListener('click', function () {
+  var banner = document.getElementById('banner-novedad');
+  fetch('/notificaciones/{{ banner_novedad.id }}/leida-ajax/', {
+    method: 'POST',
+    headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+  }).then(function (r) { return r.json(); }).then(function (data) {
+    var badge = document.getElementById('notif-sistema-badge');
+    if (badge && data.ok) {
+      if (data.count > 0) { badge.textContent = data.count; } else { badge.style.display = 'none'; }
+    }
+  }).catch(function () {});
+  if (banner) banner.remove();
+});
+</script>
+{% endif %}
+
     {% if mensaje_pago %}
     <div class="alert alert-success m-3 mb-0">
         {{ mensaje_pago }}
