@@ -48,6 +48,7 @@
                 <li><hr class="dropdown-divider"></li>
                 <li><a class="dropdown-item reporte-link" href="{% url 'estado_resultados' %}"><i class="bi bi-bar-chart me-2"></i>Estado de Resultados</a></li>
                 <li><a class="dropdown-item reporte-link" href="{% url 'reporte_pagos_gastos' %}"><i class="bi bi-receipt me-2"></i>Reporte de Pagos de Gastos</a></li>
+                <li><a class="dropdown-item reporte-link" href="{% url 'reporte_ingresos_unificado' %}"><i class="bi bi-journal-check me-2"></i>Reporte de Ingresos (conciliar)</a></li>
                 <li><a class="dropdown-item reporte-link" href="{% url 'pagos_por_origen' %}"><i class="bi bi-cash-stack me-2"></i>Reporte de Cobros de Cuotas</a></li>
                 <li><a class="dropdown-item reporte-link" href="{% url 'reporte_cobros_otros_ingresos' %}"><i class="bi bi-cash-coin me-2"></i>Reporte de Otros Ingresos</a></li>
                 <li><a class="dropdown-item reporte-link" href="{% url 'lista_depositos_por_identificar' %}"><i class="bi bi-receipt me-2"></i>Depósitos por Identificar</a></li>
@@ -301,6 +302,7 @@
             </a>
             <ul class="dropdown-menu">
               <li><h6 class="dropdown-header">Depósitos y cobros</h6></li>
+              <li><a class="dropdown-item reporte-link" href="{% url 'reporte_ingresos_unificado' %}" title="Todos los ingresos juntos para conciliar con el banco"><i class="bi bi-journal-check me-2"></i>Reporte de Ingresos (conciliar)</a></li>
               <li><a class="dropdown-item reporte-link" href="{% url 'pagos_por_origen' %}?tipo=local" title="Reporte Depositos por Cuotas de mantenimiento y areas comunes"><i class="bi bi-cash-stack me-2"></i>Reporte Depositos Cuotas</a></li>
               <li><a class="dropdown-item reporte-link" href="{% url 'reporte_cobros_otros_ingresos' %}" title="Reporte de Depositos Otros Ingresos"><i class="bi bi-cash-stack me-2"></i>Reporte Depositos Otros Ingresos</a></li>
               <li><a class="dropdown-item reporte-link" href="{% url 'grafico_ingresos_mensual' %}" title="Grafico de Ingresos Mensuales"><i class="bi bi-bar-chart me-2"></i>Grafico de Ingresos</a></li>

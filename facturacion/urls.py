@@ -2,7 +2,7 @@ from django.urls import path
 
 from principal.views import usuarios_demo
 
-from . import views
+from . import reporte_ingresos, views
 
 urlpatterns = [
     path('nueva/', views.crear_factura, name='crear_factura'),
@@ -10,6 +10,8 @@ urlpatterns = [
     path('facturar-mes/', views.confirmar_facturacion, name='facturar_mes'),
     path('factura/<int:factura_id>/pago/', views.registrar_pago, name='registrar_pago'),
     path('pagos-origen/', views.pagos_por_origen, name='pagos_por_origen'),
+    path('reporte-ingresos/', reporte_ingresos.reporte_ingresos_unificado, name='reporte_ingresos_unificado'),
+    path('reporte-ingresos/exportar/', reporte_ingresos.exportar_ingresos_unificado_excel, name='exportar_ingresos_unificado_excel'),
     path('dashboard-saldos/', views.dashboard_saldos, name='dashboard_saldos'),
     path('dashboard-pagos/', views.dashboard_pagos, name='dashboard_pagos'),
     path('cartera/', views.cartera_vencida_saldos_antiguedad, name='cartera_vencida_saldos_antiguedad'),

@@ -1,0 +1,126 @@
+{% load static %}
+{% load humanize %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="UTF-8">
+    <title>Reporte de ingresos (conciliación)</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Rubik&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+    {% include 'navbar.html' %}
+    {% include 'loading_overlay.html' %}
+
+<div class="container mt-4">
+    <h2>Reporte de ingresos para conciliar</h2>
+    <p class="text-muted">Cuotas, otros ingresos y depósitos por identificar en un solo reporte.</p>
+
+    <form method="get" class="row g-2 mb-3" id="form-filtros">
+        <div class="col-auto">
+            <label for="fecha_inicio" class="form-label mb-0">Desde:</label>
+            <input type="date" id="fecha_inicio" name="fecha_inicio" class="form-control" value="{{ fecha_inicio }}">
+        </div>
+        <div class="col-auto">
+            <label for="fecha_fin" class="form-label mb-0">Hasta:</label>
+            <input type="date" id="fecha_fin" name="fecha_fin" class="form-control" value="{{ fecha_fin }}">
+        </div>
+        <div class="col-auto">
+            <label for="cuenta_bancaria" class="form-label mb-0">Cuenta bancaria:</label>
+            <select id="cuenta_bancaria" name="cuenta_bancaria" class="form-select">
+                <option value="">Todas</option>
+                {% for c in cuentas %}
+                <option value="{{ c.id }}" {% if c.id == cuenta_id %}selected{% endif %}>{{ c.get_banco_display }} - {{ c.numero_cuenta|slice:"-4:" }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-auto align-self-end">
+            <button type="submit" class="btn btn-primary">Buscar</button>
+            <a href="{% url 'reporte_ingresos_unificado' %}" class="btn btn-secondary reporte-link">Limpiar</a>
+            <a href="{% url 'exportar_ingresos_unificado_excel' %}?fecha_inicio={{ fecha_inicio }}&fecha_fin={{ fecha_fin }}&cuenta_bancaria={{ cuenta_id|default:'' }}" class="btn btn-outline-primary">
+                <i class="bi bi-file-earmark-spreadsheet me-1"></i>Descargar Excel
+            </a>
+        </div>
+    </form>
+
+    <div class="row g-3 mb-3">
+        {% for tipo, monto in por_tipo %}
+        <div class="col-6 col-md-3">
+            <div class="border rounded p-2 h-100">
+                <div class="small text-muted">{{ tipo }}</div>
+                <div class="fs-5 fw-bold">${{ monto|floatformat:2|intcomma }}</div>
+            </div>
+        </div>
+        {% endfor %}
+        <div class="col-6 col-md-3">
+            <div class="border rounded p-2 h-100 bg-light">
+                <div class="small text-muted">Total ingresos</div>
+                <div class="fs-5 fw-bold">${{ total|floatformat:2|intcomma }}</div>
+            </div>
+        </div>
+    </div>
+
+    {% if por_cuenta %}
+    <div class="mb-3">
+        <strong>Por cuenta bancaria:</strong>
+        {% for cuenta, monto in por_cuenta %}
+        <span class="badge text-bg-secondary me-1">{{ cuenta }}: ${{ monto|floatformat:2|intcomma }}</span>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="table-responsive">
+    <table class="table table-striped table-sm">
+        <thead>
+            <tr>
+                <th>Fecha</th><th>Tipo</th><th>Local/Área</th><th>Cliente</th><th>Concepto</th>
+                <th class="text-end">Monto</th><th>Cuenta</th><th>Forma</th><th>Folio</th><th>Observaciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in filas %}
+            <tr {% if r.tipo == 'Depósito por identificar' %}class="table-warning"{% endif %}>
+                <td>{{ r.fecha|date:"d/m/Y" }}</td>
+                <td>{{ r.tipo }}</td>
+                <td>{{ r.unidad }}</td>
+                <td>{{ r.cliente }}</td>
+                <td>{{ r.concepto }}</td>
+                <td class="text-end">${{ r.monto|floatformat:2|intcomma }}</td>
+                <td>{{ r.banco }} {{ r.cuenta|slice:"-4:" }}</td>
+                <td>{{ r.forma }}</td>
+                <td>{{ r.folio }}</td>
+                <td>{{ r.observaciones }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="10">No hay ingresos en el periodo seleccionado.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+
+    {% include 'tool_bar.html' %}
+    <script src="{% static 'js/script.js' %}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+document.addEventListener('DOMContentLoaded', function() {
+  var form = document.getElementById('form-filtros');
+  if (form) {
+    form.addEventListener('submit', function() {
+      var overlay = document.getElementById('loading-overlay');
+      if (overlay) overlay.style.display = 'flex';
+    });
+  }
+  document.querySelectorAll('a.reporte-link').forEach(function(link) {
+    link.addEventListener('click', function() {
+      var overlay = document.getElementById('loading-overlay');
+      if (overlay) overlay.style.display = 'flex';
+    });
+  });
+});
+</script>
+</body>
+</html>
